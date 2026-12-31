@@ -1,0 +1,450 @@
+(()=>{
+const KEY='kabalat-metupal:v1';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const view=$('#view'), timer=$('#timer');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+const save=a=>localStorage.setItem(KEY,JSON.stringify(a));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad=n=>String(n).padStart(2,'0');
+const fmtTime=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
+const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
+const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={
+ mic:S('<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>'),
+ cam:S('<path d="M3 8a2 2 0 0 1 2-2h2.5L9 3.5h6L16.5 6H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>'),
+ phone:S('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
+ bolt:S('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+ book:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14M9 8h7"/></svg>',
+ plus:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ list:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+ next:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+ back:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+ wa:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>',
+ heart:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
+};
+
+
+/* ---- טווחים כלליים לפי גיל (עזר בלבד, לא פרוטוקול) ---- */
+const years=e=>e.age==null?null:(e.ageUnit==='m'?e.age/12:e.age);
+function hrRange(y){
+  if(y==null) return [60,100];
+  if(y<0.25) return [100,205];
+  if(y<1) return [100,180];
+  if(y<3) return [98,140];
+  if(y<6) return [80,120];
+  if(y<12) return [75,118];
+  return [60,100];
+}
+function minSys(y){
+  if(y==null) return 90;
+  if(y<1/12) return 60;
+  if(y<1) return 70;
+  if(y<10) return Math.round(70+2*Math.floor(y));
+  return 90;
+}
+function flagHr(v,e){
+  if(v==null||v==='') return null;
+  const [lo,hi]=hrRange(years(e));
+  if(v<lo) return {lv:'bad',tx:'דופק נמוך לגיל (תקין '+lo+'–'+hi+')'};
+  if(v>hi) return {lv:'bad',tx:'דופק גבוה לגיל (תקין '+lo+'–'+hi+')'};
+  return {lv:'ok',tx:'בטווח התקין לגיל'};
+}
+function flagSpo2(v){
+  if(v==null||v==='') return null;
+  if(v<=90) return {lv:'bad',tx:'סטורציה נמוכה מאוד'};
+  if(v<95) return {lv:'warn',tx:'סטורציה נמוכה'};
+  return {lv:'ok',tx:'תקינה'};
+}
+function flagBp(s,d,e){
+  if(s==null||s==='') return null;
+  const m=minSys(years(e)), adult=(years(e)??18)>=18;
+  if(s<m) return {lv:'bad',tx:'לחץ דם נמוך לגיל (מתחת ל-'+m+')'};
+  if(adult&&(s>=180||(d&&d>=120))) return {lv:'bad',tx:'לחץ דם גבוה מאוד'};
+  if(adult&&(s>=140||(d&&d>=90))) return {lv:'warn',tx:'לחץ דם גבוה'};
+  return {lv:'ok',tx:'תקין'};
+}
+
+function rrRange(y){if(y==null||y>=12)return [12,20];if(y<1)return [30,53];if(y<3)return [22,37];if(y<6)return [20,28];return [18,25]}
+function flagRr(v,e){
+  if(v==null||v==='')return null;
+  const y=years(e),[lo,hi]=rrRange(y);
+  if(y==null||y>=12){
+    if(v<10)return {lv:'bad',tx:'נשימות איטיות מדי'};
+    if(v>20)return {lv:'bad',tx:'נשימות מהירות מדי'};
+    if(v<12)return {lv:'warn',tx:'נשימות איטיות'};
+    return {lv:'ok',tx:'תקין'};
+  }
+  if(v<lo)return {lv:'bad',tx:'נשימות איטיות לגיל (תקין '+lo+'–'+hi+')'};
+  if(v>hi)return {lv:'bad',tx:'נשימות מהירות לגיל (תקין '+lo+'–'+hi+')'};
+  return {lv:'ok',tx:'תקין לגיל'};
+}
+function flagGlu(v){
+  if(v==null||v==='')return null;
+  if(v<60)return {lv:'bad',tx:'סוכר נמוך (מתחת ל-60)'};
+  if(v<70)return {lv:'warn',tx:'סוכר גבולי'};
+  if(v>300)return {lv:'bad',tx:'סוכר גבוה מאוד'};
+  if(v>200)return {lv:'warn',tx:'סוכר גבוה'};
+  return {lv:'ok',tx:'תקין'};
+}
+function flagGcs(v){
+  if(v==null||v==='')return null;
+  if(v<=8)return {lv:'bad',tx:'ירידה קשה בהכרה'};
+  if(v<15)return {lv:'bad',tx:'ירידה בהכרה'};
+  return {lv:'ok',tx:'הכרה מלאה'};
+}
+const bpTxt=v=>v.sys!=null?v.sys+(v.dia!=null?'/'+v.dia:''):null;
+const VIT=[
+ ['hr','דופק',v=>v.hr,(v,e)=>flagHr(v.hr,e)],
+ ['bp','לחץ דם',bpTxt,(v,e)=>flagBp(v.sys,v.dia,e)],
+ ['spo2','סטורציה %',v=>v.spo2,v=>flagSpo2(v.spo2)],
+ ['rr','נשימות לדקה',v=>v.rr,(v,e)=>flagRr(v.rr,e)],
+ ['glu','סוכר',v=>v.glu,v=>flagGlu(v.glu)],
+ ['gcs','הכרה (GCS)',v=>v.gcs,v=>flagGcs(v.gcs)]];
+const flags=(v,e)=>VIT.map(x=>x[3](v,e)).filter(f=>f&&f.lv!=='ok');
+const measured=v=>VIT.some(x=>x[2](v)!=null);
+const worst=e=>{const l=(e.vitals||[]).flatMap(v=>flags(v,e)).map(f=>f.lv);return l.includes('bad')?'bad':l.length?'warn':'ok'};
+const CASES=['כאב בחזה','קוצר נשימה','איבוד הכרה','פרכוס','החייאה','אירוע מוחי','תגובה אלרגית','חנק','הכשה או עקיצה','סוכרת','תאונת דרכים','נפילה','פציעה ודימום','כוויה','פגיעת חום','היפותרמיה','לידה','מצב נפשי','אחר'];
+
+/* ---- הבנת הסיפור: מדדים, גיל וסוג מקרה ---- */
+const CONN='(?:\\s|,|:|-|–|=|שלו|שלה|של|הוא|היא|עכשיו|כרגע|בערך|היה|הייתה|יש לו|יש לה|עומד על|עומדת על|לדקה|בדקה|בדם|דם|אחוז)*?';
+const LIM={hr:[20,300],spo2:[30,100],rr:[2,99],glu:[10,900],gcs:[3,15]};
+function pick(t,words,k){
+  const m=t.match(new RegExp('(?:'+words+')'+CONN+'\\s*(\\d{1,3})(?![\\d/])'));
+  if(!m)return null;const n=+m[1];return n>=LIM[k][0]&&n<=LIM[k][1]?n:null;
+}
+function parseVitals(t){
+  const o={hr:pick(t,'דופק','hr'),spo2:pick(t,'סטורציה|סטורציית|סאטורציה|ריווי חמצן|רוויון|רוויה','spo2'),
+    rr:pick(t,'קצב נשימה|קצב נשימות|נשימות','rr')??(m=>m?+m[1]:null)(t.match(/(?:^|[^\d])(\d{1,2})\s+נשימות/)),glu:pick(t,'סוכר|גלוקוז','glu'),gcs:pick(t,'GCS|gcs|גלזגו|גלאזגו|ג\'י סי אס','gcs')};
+  const b=t.match(new RegExp('(?:לחץ דם|לחץ|ל"ד|ל״ד)'+CONN+'\\s*(\\d{2,3})\\s*(?:על|/|\\\\)\\s*(\\d{2,3})'));
+  if(b&&+b[1]>=40&&+b[1]<=300&&+b[2]>=10&&+b[2]<+b[1]){o.sys=+b[1];o.dia=+b[2]}
+  return o;
+}
+function parseWho(t){
+  const o={};let m;
+  if(/(?:בן|בת|גיל)\s+חצי שנה/.test(t)){o.age=6;o.ageUnit='m'}
+  else if(/(?:בן|בת)\s+(?:שנה|שנתיים)/.test(t)){o.age=/שנתיים/.test(t)?2:1;o.ageUnit='y'}
+  else if((m=t.match(/(?:בן|בת|גיל|בגיל)\s*-?\s*(\d{1,3})\s*(חודש|שבוע|יום|ימים)?/))&&+m[1]<=120){
+    if(m[2]==='חודש'){o.age=+m[1];o.ageUnit='m'}else if(m[2]){o.age=m[2]==='שבוע'?Math.floor(+m[1]/4.35):0;o.ageUnit='m'}else{o.age=+m[1];o.ageUnit='y'}
+  }
+  if(/(?:^|\s)(?:בת\s+\S|אישה|אשה|ילדה|נקבה|קשישה|תינוקת|בהריון|יולדת|נערה|צעירה|מטופלת)/.test(t))o.sex='נ';
+  else if(/(?:^|\s)(?:בן\s+\S|גבר|זכר|ילד(?!ה)|קשיש(?!ה)|נער(?!ה)|מטופל(?!ת))/.test(t))o.sex='ז';
+  return o;
+}
+const KW=[
+ ['החייאה',['לא נושם','לא נושמת','בלי דופק','אין דופק','ללא דופק','דום לב','החייאה','אין נשימה','ללא נשימה'],1],
+ ['חנק',['נחנק','נחנקת','נחנקה','חנק','נתקע לו בגרון','נתקע לה בגרון','גוף זר','היימליך']],
+ ['פרכוס',['פרכוס','מפרכס','פרכס','פירכוס','מפרכסת','פרכסה','אפילפסיה']],
+ ['אירוע מוחי',['אירוע מוחי','שבץ','פנים עקומות','צניחת פנים','פה עקום','חולשה בצד','דיבור לא ברור','קשיי דיבור']],
+ ['תגובה אלרגית',['אלרגי','אנפילקסיס','אנאפילקסיס','אפיפן','נפיחות בשפתיים','נפיחות בלשון']],
+ ['הכשה או עקיצה',['נחש','עקרב','הכשה','הוכש','עקיצ','נעקץ','נעקצה','עכביש']],
+ ['לידה',['צירים','ירידת מים','לידה','יולדת']],
+ ['תאונת דרכים',['תאונה','תאונת','נדרס','דריסה','אופנוע','קורקינט','התנגש']],
+ ['כוויה',['כוויה','כוויות','כווי','נכווה','נכוותה','רותחים','נשרף']],
+ ['פציעה ודימום',['דימום','מדמם','מדממת','פצע','נפצע','נפצעה','חתך','דקירה','נדקר','ירי ','נורה','קטיעה']],
+ ['נפילה',['נפל ','נפלה','נפילה','נפל,','נפל.','החליק','מעד']],
+ ['כאב בחזה',['כאב בחזה','כאבים בחזה','כאבי חזה','לחץ בחזה','לוחץ בחזה','כואב לו בחזה','כואב לה בחזה','בחזה','התקף לב']],
+ ['קוצר נשימה',['קוצר נשימה','קשיי נשימה','קושי בנשימה','קשה לו לנשום','קשה לה לנשום','אסטמה','אסתמה','צפצופים','מצוקה נשימתית']],
+ ['פגיעת חום',['מכת חום','התייבשות','התייבש','פגיעת חום','מכת שמש']],
+ ['היפותרמיה',['היפותרמיה','קפא','קפוא','טבל בקור']],
+ ['איבוד הכרה',['מחוסר הכרה','מחוסרת הכרה','איבד הכרה','איבדה הכרה','איבוד הכרה','התעלף','התעלפה','עילפון','לא מגיב','לא מגיבה','מעורפל','ירידה בהכרה','ירידה במצב ההכרה']],
+ ['סוכרת',['היפוגליקמיה','סוכרת','סוכר נמוך','סוכר גבוה','אינסולין']],
+ ['מצב נפשי',['אובדני','התקף פסיכוטי','פסיכוטי','התקף חרדה','להתאבד','מצב נפשי','הזיות']]];
+function detect(t){
+  t=' '+t+' ';
+  for(const [c,ws,neg] of KW)for(const w of ws){
+    let i=-1;
+    while((i=t.indexOf(w,i+1))>=0){
+      if(!/(?:^|[^א-ת])[ובהלמשכ]{0,2}$/.test(t.slice(Math.max(0,i-3),i)))continue;
+      if(neg||!/(?:^|\s)(?:אין|בלי|ללא|לא|שולל|שוללת|בלא)(?:\s+(?:לו|לה|לי|היה|היו|הייתה|סימני|סימן|כאב|כאבים|כאבי|לחץ))*\s+(?:ב|ל|ה|מ)?$/.test(t.slice(Math.max(0,i-22),i)))return c;
+    }
+  }
+  return '';
+}
+
+/* ---- מצב ---- */
+let cur=null, tick=null, undoT=null, photos=[], here='home';
+function status(){
+  if(!cur||Date.now()-cur.t>6*3600e3){clearInterval(tick);tick=null;timer.innerHTML='';return}
+  const up=()=>{const s=Math.floor((Date.now()-cur.t)/1000);timer.textContent='זמן באירוע '+pad(Math.floor(s/60))+':'+pad(s%60)};
+  clearInterval(tick);up();tick=setInterval(()=>cur?up():status(),1000);
+}
+function draft(){if(cur)localStorage.setItem(KEY+':draft',JSON.stringify({cur,step:0,here}))}
+function draftClear(){localStorage.removeItem(KEY+':draft')}
+function store(){const a=load(),i=a.findIndex(x=>x.id===cur.id);if(i<0)a.unshift(cur);else a[i]=cur;save(a)}
+function dropPhotos(){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[]}
+function show(name,html){here=name;stopMic();view.innerHTML=html;scrollTo(0,0);status()}
+const back=(tx)=>`<button class="back" id="bk">${IC.back} ${tx}</button>`;
+
+/* ---- בית ---- */
+const MON={ינואר:1,פברואר:2,מרץ:3,אפריל:4,מאי:5,יוני:6,יולי:7,אוגוסט:8,ספטמבר:9,אוקטובר:10,נובמבר:11,דצמבר:12};
+const dnum=s=>{const m=String(s).match(/(\d+)\s+ב(\S+)\s+(\d{4})/);return m?+m[3]*1e4+(MON[m[2]]||0)*100+ +m[1]:0};
+function home(){
+  cur=null;dropPhotos();draftClear();
+  const n=load().length, last=[...LIB].sort((a,b)=>dnum(b[1])-dnum(a[1])).slice(0,3);
+  show('home',`
+    <div><p class="hero">ההנחיה שלך<br><em>בכל אירוע.</em></p>
+    <p class="sub" style="margin-top:8px">מספרים מה רואים ואומרים מדדים. מקבלים מה לעשות לפי הפרוטוקול.</p></div>
+    <button class="big" id="go">${IC.plus} אירוע חדש</button>
+    <div class="tiles">
+      <button class="tile" id="t1">${IC.mic}הקלטת מקרה</button>
+      <button class="tile" id="t2">${IC.cam}צילום מדדים</button>
+      <button class="tile" id="t3">${IC.heart}פרוטוקולים</button></div>
+    <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
+    <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
+      ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
+    <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן מד"א לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
+  const start=()=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};event()};
+  $('#go').onclick=start;
+  $('#t1').onclick=()=>{start();micToggle()};
+  $('#t2').onclick=()=>{start();$('#file').click()};
+  $('#t3').onclick=protocols;$('#hist').onclick=history;$('#lib').onclick=library;
+}
+
+/* ---- אירוע ---- */
+let rec=null, live=false, base='';
+function stopMic(){if(live){live=false;try{rec.stop()}catch{}}}
+function micUi(tx){const m=$('#mic');if(!m)return;m.classList.toggle('live',live);m.setAttribute('aria-label',live?'עצירת ההקלטה':'התחלת הקלטה');if(tx)$('#status').textContent=tx}
+function micToggle(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){micUi('אין כאן זיהוי דיבור. אפשר ללחוץ על המיקרופון שבמקלדת, או להקליד.');$('#story').focus();return}
+  if(live){stopMic();micUi('ההקלטה נעצרה');return}
+  live=true;base=cur.note?cur.note.trim()+' ':'';let err='';
+  const run=()=>{
+    rec=new SR();rec.lang='he-IL';rec.continuous=false;rec.interimResults=true;let fin='';
+    rec.onresult=e=>{
+      fin='';let tmp='';for(const r of e.results)r.isFinal?fin+=r[0].transcript+' ':tmp+=r[0].transcript;
+      const s=$('#story');if(!s)return;s.value=base+fin+tmp;storyIn();
+    };
+    rec.onerror=e=>{err=e.error};
+    rec.onend=()=>{
+      if($('#story'))base=$('#story').value.trim()?$('#story').value.trim()+' ':'';
+      if(live&&(!err||err==='no-speech')){err='';try{run();return}catch{}}
+      const m={'not-allowed':'אין אישור למיקרופון. מאשרים בהגדרות הדפדפן, או מקלידים.','network':'זיהוי דיבור צריך אינטרנט. אפשר להקליד.','service-not-allowed':'זיהוי הדיבור כבוי בטלפון. אפשר להקליד או להשתמש במיקרופון שבמקלדת.'}[err];
+      live=false;micUi(m||'ההקלטה נעצרה');
+    };
+    rec.start();
+  };
+  try{run();micUi('מקשיב. לחיצה נוספת עוצרת')}catch{live=false;micUi('ההקלטה לא התחילה. אפשר להקליד.')}
+}
+function storyIn(){
+  cur.note=$('#story').value;
+  const v=cur.vitals[cur.vitals.length-1], man=v.man||{}, auto=v.auto=v.auto||{};
+  const p=parseVitals(cur.note.slice(v.from||0));
+  for(const k of ['hr','spo2','rr','glu','gcs'])if(!man[k]&&(p[k]!=null||auto[k])){v[k]=p[k]??null;auto[k]=p[k]!=null}
+  if(!man.bp&&(p.sys!=null||auto.bp)){v.sys=p.sys??null;v.dia=p.dia??null;auto.bp=p.sys!=null}
+  const w=parseWho(cur.note);
+  if(!cur.manAge&&w.age!=null){cur.age=w.age;cur.ageUnit=w.ageUnit}
+  if(!cur.manSex&&w.sex)cur.sex=w.sex;
+  if(!cur.manCat)cur.cat=detect(cur.note);
+  draft();paint(true);
+}
+function paint(all){
+  const v=cur.vitals[cur.vitals.length-1];
+  VIT.forEach(([k,,g,f])=>{
+    const box=$('#v-'+k),inp=box.querySelector('input'),fl=f(v,cur);
+    if(all&&document.activeElement!==inp)inp.value=g(v)??'';
+    box.className='vital '+(fl&&fl.lv!=='ok'?fl.lv:(v.auto&&v.auto[k]?'auto':''));
+    box.querySelector('em').textContent=fl&&fl.lv!=='ok'?fl.tx:'';
+  });
+  if(document.activeElement!==$('#age'))$('#age').value=cur.age??'';
+  $$('#unit button').forEach(b=>{const on=b.dataset.u===cur.ageUnit;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $$('#sex button').forEach(b=>{const on=b.dataset.s===cur.sex;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $$('#cases button').forEach(b=>{const on=b.dataset.c===cur.cat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('#catT').textContent=cur.cat?(cur.manCat?'':'זוהה מהסיפור. אפשר לשנות בלחיצה.'):'עוד לא זוהה. אפשר לבחור.';
+}
+function event(){
+  const v=cur.vitals[cur.vitals.length-1], n=cur.vitals.length;
+  show('event',`${back(n>1?'חזרה להנחיה':'ביטול האירוע')}
+    <h2>${n>1?'מדידה '+n:'ספר מה קורה'}</h2>
+    <button class="mic" id="mic" aria-label="התחלת הקלטה">${IC.mic}</button>
+    <p class="status" id="status" role="status">לוחצים ומדברים: מה קרה, בן כמה, מה המדדים</p>
+    <textarea id="story" aria-label="הסיפור" placeholder="לדוגמה: גבר בן 62, כאב בחזה, דופק 118, לחץ דם 95 על 60, סטורציה 92">${esc(cur.note)}</textarea>
+    <p class="small">בלי שמות ובלי תעודת זהות. זיהוי הדיבור נעשה דרך הדפדפן וצריך אינטרנט.</p>
+    <div class="card"><h3>מדדים</h3><p class="small">נקלטים מהדיבור. לבדוק שהם נכונים.</p>
+      <div class="vitals">${VIT.map(([k,l,g])=>`<label class="vital" id="v-${k}"><span>${l}</span><input data-k="${k}" ${k==='bp'?'inputmode="text" placeholder="120/80" dir="ltr" style="text-align:right"':'inputmode="numeric" maxlength="3" placeholder="—"'} value="${esc(g(v)??'')}" autocomplete="off"><em></em></label>`).join('')}</div>
+      <div class="who"><label class="vital"><span>גיל</span><input id="age" inputmode="numeric" maxlength="3" placeholder="—" value="${cur.age??''}"></label>
+        <div class="seg" id="unit"><button data-u="y">שנים</button><button data-u="m">חודשים</button></div>
+        <div class="seg" id="sex"><button data-s="ז">זכר</button><button data-s="נ">נקבה</button></div></div></div>
+    <div class="card"><h3>מה המקרה?</h3><p class="small" id="catT"></p>
+      <div class="cases" id="cases">${CASES.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+    <div class="card"><h3>צילום</h3><p class="small" style="margin:4px 0 10px">מוניטור, פצע או תרופות. התמונות לא נשמרות באפליקציה, ונמחקות בסיום האירוע. את המספרים מקלידים.</p>
+      <button class="btn" id="cam" style="width:100%">${IC.cam} צילום</button><input id="file" type="file" accept="image/*" capture="environment" multiple hidden>
+      <div class="photos" id="ph" style="margin-top:12px"></div></div>
+    <button class="big" id="guide">${IC.bolt} איך לטפל?</button>`);
+  draft();paint(true);drawPhotos();
+  $('#bk').onclick=()=>{
+    if(n>1){if(!measured(v))cur.vitals.pop();store();guide();return}
+    if(!(cur.note||measured(v)||cur.cat||cur.age!=null)||confirm('לבטל את האירוע? מה שנרשם יימחק.')){save(load().filter(x=>x.id!==cur.id));home()}
+  };
+  $('#mic').onclick=micToggle;
+  $('#story').oninput=()=>{if(live)stopMic();storyIn()};
+  $$('.vital input[data-k]').forEach(i=>i.oninput=()=>{
+    const k=i.dataset.k;v.man=v.man||{};v.man[k]=true;if(v.auto)v.auto[k]=false;
+    if(k==='bp'){i.value=i.value.replace(/[^\d/ ]/g,'').replace(/^(\d{3}) ?(\d)/,'$1/$2');const m=i.value.match(/^\s*(\d{2,3})(?:\s*[/ ]\s*(\d{2,3}))?/);v.sys=m?+m[1]:null;v.dia=m&&m[2]?+m[2]:null}
+    else{i.value=i.value.replace(/\D/g,'');v[k]=i.value===''?null:+i.value}
+    draft();paint();
+  });
+  $('#age').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');cur.age=e.target.value===''?null:+e.target.value;cur.manAge=true;draft();paint()};
+  $$('#unit button').forEach(b=>b.onclick=()=>{cur.ageUnit=b.dataset.u;cur.manAge=true;draft();paint()});
+  $$('#sex button').forEach(b=>b.onclick=()=>{cur.sex=cur.sex===b.dataset.s?'':b.dataset.s;cur.manSex=true;draft();paint()});
+  $$('#cases button').forEach(b=>b.onclick=()=>{cur.cat=cur.cat===b.dataset.c?'':b.dataset.c;cur.manCat=true;draft();paint()});
+  $('#cam').onclick=()=>$('#file').click();
+  $('#file').onchange=e=>{[...e.target.files].forEach(f=>photos.push({f,url:URL.createObjectURL(f)}));e.target.value='';drawPhotos()};
+  $('#guide').onclick=()=>{store();guide()};
+}
+function drawPhotos(){
+  const p=$('#ph');if(!p)return;
+  p.innerHTML=photos.map((x,i)=>`<button data-i="${i}" aria-label="הגדלת תמונה ${i+1}"><img src="${x.url}" alt="תמונה ${i+1}"></button>`).join('');
+  $$('#ph button').forEach(b=>b.onclick=()=>{const d=document.createElement('button');d.className='full';d.setAttribute('aria-label','סגירת התמונה');d.innerHTML=`<img src="${photos[b.dataset.i].url}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d);d.focus()});
+}
+
+/* ---- הנחיה ---- */
+function mdaHtml(k){
+  return (window.MDA[k]||[]).map(m=>`<div class="card guide"><h3>${esc(m.t||'מה עושים')}</h3>
+    <ol>${m.s.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>
+    ${m.n?`<div class="stop">${esc(m.n)}</div>`:''}
+    ${m.p?`<a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${m.p}">אוגדן מד"א לחובשים, 2016, עמוד ${m.p}</a>`:''}
+    ${m.u?`<a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">${m.p?'עודכן לפי':''} אוגדן מד"א לנט"ן, אפריל 2024, עמוד ${m.u}</a>`:''}</div>`).join('');
+}
+function guideHtml(cat,kid){
+  const k=kid?'החייאה-ילד':cat, g=GUIDE[k];
+  return (mdaHtml(k)||mdaHtml('אחר'))+(g?`<details class="card guide" ${window.MDA[k]?'':'open'}><summary>דגשים ממאמרי איחוד הצלה</summary>
+    <ol>${g.s.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>${g.w?`<div class="stop">${esc(g.w)}</div>`:''}
+    ${g.r.map(r=>`<a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(SITE+r[2]))}">${esc(r[0])}<span>${esc(r[1])}</span></a>`).join('')}</details>`:'');
+}
+const askHtml=k=>{const g=GUIDE[k];return g&&g.a.length?`<div class="card guide"><h3>מה לשאול</h3><ul class="ask">${g.a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''};
+const isKid=e=>{const y=years(e);return e.cat==='החייאה'&&y!=null&&y<13};
+function alertHtml(e){
+  const v=[...e.vitals].reverse().find(measured);if(!v)return '';
+  const f=flags(v,e);if(!f.length)return '';
+  return `<div class="alert ${f.some(x=>x.lv==='bad')?'':'w'}" role="alert">שים לב:${f.map(x=>`<div>• ${esc(x.tx)}</div>`).join('')}</div>`;
+}
+function guide(){
+  const e=cur,kid=isKid(e);
+  show('guide',`${back('חזרה לאירוע')}
+    <h2>${e.cat&&e.cat!=='אחר'?esc(kid?'החייאת ילד או תינוק':e.cat):'גישה כללית'}</h2>
+    ${e.cat?'':'<p class="sub">לא נבחר סוג מקרה, ולכן זו ההנחיה הכללית.</p>'}
+    ${alertHtml(e)}${guideHtml(e.cat||'אחר',kid)}${askHtml(kid?'החייאה-ילד':e.cat)}
+    <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
+      <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div></div>
+    <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>`);
+  draft();
+  $('#bk').onclick=event;$('#wa').onclick=()=>share(e);$('#more').onclick=()=>more(e);$('#sum').onclick=()=>summary();
+}
+function more(e){
+  const l=e.vitals[e.vitals.length-1];
+  if(measured(l))e.vitals.push({t:Date.now(),from:(e.note||'').length});else l.t=Date.now();
+  event();
+}
+/* ---- סיכום ---- */
+function ageTxt(e){if(e.age==null)return 'גיל לא ידוע';const p=e.sex==='נ'?'בת ':'בן ';return e.ageUnit==='m'?p+e.age+' חודשים':p+e.age}
+function shareText(e){
+  const L=['*סיכום אירוע* · '+fmtDate(e.t)+' '+fmtTime(e.t),ageTxt(e)+(e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''),'המקרה: '+(e.cat||'לא צוין')];
+  if(e.note&&e.note.trim())L.push('הסיפור: '+e.note.trim());
+  e.vitals.forEach((v,i)=>{
+    const p=VIT.filter(x=>x[2](v)!=null).map(x=>x[1].replace(' %','')+' '+x[2](v)+(x[0]==='spo2'?'%':''));
+    L.push('',(e.vitals.length>1?'מדידה '+(i+1)+' ':'מדדים ')+'('+fmtTime(v.t)+'): '+(p.join(' · ')||'לא נמדדו'));
+    const f=flags(v,e);if(f.length)L.push('חריג: '+f.map(x=>x.tx).join(', '));
+  });
+  return L.join('\n');
+}
+async function share(e){
+  const text=shareText(e),files=photos.map((p,i)=>new File([p.f],'photo-'+(i+1)+'.jpg',{type:p.f.type||'image/jpeg'}));
+  if(files.length&&navigator.canShare&&navigator.canShare({files,text})){try{await navigator.share({files,text});return}catch(x){if(x.name==='AbortError')return}}
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+}
+function summary(fromHistory){
+  const e=cur;if(!fromHistory)store();
+  show('summary',`${back(fromHistory?'לכל האירועים':'חזרה להנחיה')}<h2>סיכום אירוע</h2>
+    <div class="card"><div class="sr"><b>תאריך</b><span>${fmtDate(e.t)} ${fmtTime(e.t)}</span></div>
+      <div class="sr"><b>מטופל</b><span>${ageTxt(e)}${e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''}</span></div>
+      <div class="sr"><b>המקרה</b><span>${esc(e.cat||'לא צוין')}</span></div>
+      ${e.note?`<div class="sr" style="display:block"><b>הסיפור</b><br>${esc(e.note)}</div>`:''}</div>
+    ${e.vitals.map((v,i)=>`<div class="card"><h3>${e.vitals.length>1?'מדידה '+(i+1):'מדדים'} · ${fmtTime(v.t)}</h3>
+      ${VIT.filter(x=>x[2](v)!=null).map(x=>{const f=x[3](v,e);return `<div class="sr"><b>${x[1]}</b><span class="${f?f.lv:''}">${x[2](v)}${f&&f.lv!=='ok'?' · '+esc(f.tx):''}</span></div>`}).join('')||'<p class="small">לא נמדדו</p>'}</div>`).join('')}
+    <button class="big" id="wa">${IC.wa} שליחה בוואטסאפ</button>
+    <div class="row"><button class="btn" id="copy">העתקה</button><button class="btn" id="more">מדידה נוספת</button></div>
+    <div class="row"><button class="btn" id="g">ההנחיה</button><button class="btn" id="done">לדף הבית</button></div>
+    <p class="small">סימון המדדים לפי טווחים כלליים לגיל, לעזרה בלבד.</p>
+    <button class="link" id="del">מחיקת האירוע</button>`);
+  if(!fromHistory)draft();
+  $('#bk').onclick=fromHistory?history:guide;$('#g').onclick=guide;$('#more').onclick=()=>more(e);$('#done').onclick=home;
+  $('#wa').onclick=()=>share(e);
+  $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(e));$('#copy').textContent='הועתק'}catch{$('#copy').textContent='לא הצליח להעתיק'}};
+  $('#del').onclick=()=>removeEvent(e.id);
+}
+
+/* ---- פרוטוקולים בלי אירוע ---- */
+function protocols(){
+  cur=null;
+  const names=[...CASES.filter(c=>c!=='אחר')];names.splice(5,0,'החייאה-ילד');names.unshift('אחר');
+  const nm=k=>k==='אחר'?'גישה כללית לכל מטופל':k==='החייאה-ילד'?'החייאת ילד או תינוק':k;
+  show('protocols',`${back('לדף הבית')}<h2>פרוטוקולים</h2><input class="search" id="q" type="search" placeholder="חיפוש מקרה או טיפול" aria-label="חיפוש פרוטוקול"><div id="pl"></div>`);
+  $('#bk').onclick=home;
+  const draw=()=>{const q=$('#q').value.trim();
+    const L=names.filter(k=>!q||(nm(k)+JSON.stringify(window.MDA[k]||'')+JSON.stringify((GUIDE[k]||{}).s||'')).includes(q));
+    $('#pl').innerHTML=L.map(k=>`<button class="it" data-k="${esc(k)}"><span class="t"><b>${esc(nm(k))}</b>${(window.MDA[k]||[]).length>1?`<span>${esc(MDA[k].map(m=>m.t).filter(Boolean).join(' · '))}</span>`:''}</span>${IC.next}</button>`).join('')||'<div class="empty">לא נמצא</div>';
+    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${askHtml(k)}`);$('#bk').onclick=protocols})};
+  $('#q').oninput=draw;draw();
+}
+
+/* ---- ספרייה ---- */
+function library(){
+  cur=null;const cats=[...new Set(LIB.map(x=>x[3]))];let c='';
+  show('library',`${back('לדף הבית')}<h2>ספריית הרפואה</h2>
+    <p class="sub">${LIB.length} מאמרים מאתר איחוד הצלה, ופרוטוקולים וספרים של מד"א. לקריאה צריך אינטרנט.</p>
+    <input class="search" id="q" type="search" placeholder="חיפוש נושא" aria-label="חיפוש בספרייה">
+    <div class="chips" id="chips"></div><div class="lib" id="lib"></div>`);
+  $('#bk').onclick=home;
+  const draw=()=>{
+    const q=$('#q').value.trim();
+    $('#chips').innerHTML=['',...cats].map(x=>`<button data-c="${esc(x)}" class="${x===c?'on':''}">${esc(x||'הכל')}</button>`).join('');
+    $$('#chips button').forEach(b=>b.onclick=()=>{c=b.dataset.c;const l=$('#chips').scrollLeft;draw();$('#chips').scrollLeft=l});
+    const L=LIB.filter(x=>(!c||x[3]===c)&&(!q||(x[0]+' '+x[3]).includes(q))), D=c?[]:DOCS.filter(x=>!q||(x[0]+' '+x[1]).includes(q));
+    const a=(h,t,s)=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(h))}">${esc(t)}<span>${esc(s)}</span></a>`;
+    $('#lib').innerHTML=(D.length?`<h3>פרוטוקולים וספרים (${D.length})</h3>`+D.map(x=>a(x[2],x[0],x[1])).join(''):'')+
+      cats.map(k=>{const r=L.filter(x=>x[3]===k);return r.length?`<h3>${esc(k)} (${r.length})</h3>`+r.map(x=>a(SITE+x[4],x[0],x[1])).join(''):''}).join('')||'<div class="empty">לא נמצא מאמר כזה</div>';
+  };
+  $('#q').oninput=draw;draw();
+}
+
+/* ---- היסטוריה ---- */
+function history(){
+  cur=null;dropPhotos();draftClear();
+  show('history',`${back('לדף הבית')}<h2>אירועים קודמים</h2><p class="small">נשמרים רק בטלפון הזה.</p>
+    <input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, גיל או פירוט" aria-label="חיפוש אירוע">
+    <button class="btn" id="csv" style="flex:none">ייצוא לאקסל</button><div id="list"></div>`);
+  const draw=()=>{
+    const q=$('#q').value.trim(), all=load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q));
+    $('#list').innerHTML=all.length?all.map(e=>`<button class="it" data-id="${e.id}"><span class="bar ${worst(e)}"></span>
+      <span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span></span>${IC.next}</button>`).join('')
+      :`<div class="empty">${q?'לא נמצא אירוע כזה':'עוד אין אירועים שמורים'}</div>`;
+    $$('#list .it').forEach(b=>b.onclick=()=>{cur=load().find(x=>x.id===b.dataset.id);summary(true)});
+  };
+  $('#q').oninput=draw;draw();$('#csv').onclick=exportCsv;$('#bk').onclick=home;
+}
+function csvText(){
+  const rows=[['תאריך','שעה','גיל','מין','מקרה','הסיפור','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','נשימות','סוכר','GCS','חריגים']];
+  load().forEach(e=>e.vitals.forEach((v,i)=>rows.push([fmtDate(e.t),fmtTime(v.t),ageTxt(e),e.sex,e.cat,e.note,i+1,v.hr,v.spo2,v.sys,v.dia,v.rr,v.glu,v.gcs,flags(v,e).map(f=>f.tx).join('; ')])));
+  const cell=c=>{let s=String(c??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  return '\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
+}
+function exportCsv(){
+  const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));
+  a.download='אירועים-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.csv';a.click();
+}
+function removeEvent(id){
+  const all=load(), idx=all.findIndex(x=>x.id===id);if(idx<0){home();return}
+  const [gone]=all.splice(idx,1);save(all);history();$$('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div');t.className='toast';t.innerHTML='האירוע נמחק <button>ביטול</button>';document.body.appendChild(t);
+  t.querySelector('button').onclick=()=>{const a=load();a.splice(idx,0,gone);save(a);t.remove();history()};
+  clearTimeout(undoT);undoT=setTimeout(()=>t.remove(),6000);
+}
+
+/* ---- התחלה: המשך אירוע פתוח ---- */
+let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':draft'))}catch{}
+if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;d.here==='guide'?guide():d.here==='summary'?summary():event()}else home();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();

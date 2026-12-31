@@ -3,437 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#FF7A00">
+<meta name="theme-color" content="#ea5b00">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="קבלת מטופל">
-<title>קבלת מטופל</title>
+<meta name="apple-mobile-web-app-title" content="פרוטוקול חובש">
+<title>פרוטוקול חובש</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#11151B; --s1:#1B2129; --s2:#252C36; --line:#323B47;
-  --ink:#F4F6F8; --mute:#9AA6B4;
-  --or:#FF7A00; --or2:#FF9A3C; --orInk:#1A0E00;
-  --ok:#3DDC84; --warn:#FFC233; --bad:#FF4D4D;
-  --r:18px;
-}
+:root{--bg:#fff;--card:#f6f6f6;--line:#dedede;--sh:#dcdcdc;--ink:#1a1a1a;--mute:#5f5f5f;--or:#ea5b00;--or2:#b84700;--bad:#c4281c;--badbg:#fff1f0;--warn:#8a5a00;--warnbg:#fff6dc;--ok:#11793a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,system-ui,sans-serif;font-size:17px}
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-.app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
-.logo{width:38px;height:38px;border-radius:11px;background:var(--or);display:grid;place-items:center;flex:none}
-.logo svg{width:22px;height:22px}
-header h1{font-size:19px;font-weight:800;margin:0;flex:1}
-.timer{font-variant-numeric:tabular-nums;font-weight:800;color:var(--or);font-size:18px;background:var(--s1);padding:6px 12px;border-radius:999px}
-main{flex:1;padding:18px 16px 190px}
-.hero{font-size:30px;font-weight:900;line-height:1.15;margin:6px 0 8px}
-.sub{color:var(--mute);margin:0 0 22px;line-height:1.5}
-.big{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:72px;border-radius:var(--r);background:var(--or);color:var(--orInk);font-size:22px;font-weight:900;box-shadow:0 8px 24px #ff7a0033}
-.big:active{transform:scale(.98)}
-.ghost{width:100%;min-height:56px;border-radius:var(--r);background:var(--s1);border:1px solid var(--line);font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px}
+html,body{margin:0;background:#ececec;color:var(--ink);font-family:Heebo,Assistant,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.45}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.ic{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:5;background:var(--or);color:#fff;padding:calc(11px + env(safe-area-inset-top)) 18px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:23px;font-weight:900}header .st{font-size:15px;font-weight:700;display:flex;gap:7px;align-items:center;direction:rtl}
+main{flex:1;padding:18px 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.hero{font-size:33px;line-height:1.12;font-weight:900}.hero em{font-style:normal;color:var(--or)}
+h2{font-size:24px;font-weight:900;line-height:1.2}h3{font-size:18px;font-weight:800}
+.sub{color:var(--mute)}.small{font-size:15px;color:var(--mute)}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 0 var(--sh)}
+.big{width:100%;border-radius:16px;padding:17px;font-size:21px;font-weight:900;background:var(--or);color:#fff;box-shadow:0 5px 0 #a94200;display:flex;gap:10px;align-items:center;justify-content:center;text-decoration:none}
+.big:active,.btn:active,.tile:active{transform:translateY(3px);box-shadow:none}
+.btn{background:var(--card);color:var(--or2);border-radius:14px;padding:13px 10px;box-shadow:0 4px 0 var(--sh);font-weight:800;flex:1;display:flex;gap:8px;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:50px}
+.card .btn{background:#fff}.btn.acc{background:var(--or);color:#fff;box-shadow:0 4px 0 #a94200}
 .row{display:flex;gap:10px}
-.row>*{flex:1}
-.steps{display:flex;gap:6px;margin:0 0 18px}
-.steps i{flex:1;height:6px;border-radius:4px;background:var(--s2)}
-.steps i.on{background:var(--or)}
-.q{font-size:28px;font-weight:900;margin:0 0 6px}
-.qsub{color:var(--mute);margin:0 0 18px}
-.num{width:100%;text-align:center;font-size:56px;font-weight:900;background:var(--s1);border:2px solid var(--line);border-radius:var(--r);padding:14px 10px;outline:none;font-variant-numeric:tabular-nums}
-.num:focus{border-color:var(--or)}
-.unit{color:var(--mute);text-align:center;margin:8px 0 0;font-weight:600}
-.seg{display:flex;background:var(--s1);border-radius:14px;padding:4px;gap:4px;margin:14px 0}
-.seg button{flex:1;min-height:50px;border-radius:11px;font-weight:700;color:var(--mute)}
-.seg button.on{background:var(--or);color:var(--orInk)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{min-height:76px;border-radius:16px;background:var(--s1);border:2px solid var(--line);font-weight:800;font-size:18px;padding:10px;line-height:1.2}
-.tile.on{border-color:var(--or);background:#ff7a0018;color:var(--or2)}
-.flag{margin:14px 0 0;padding:14px 16px;border-radius:14px;font-weight:800;display:flex;gap:10px;align-items:center;font-size:18px}
-.flag.ok{background:#3ddc841a;color:var(--ok)}
-.flag.warn{background:#ffc2331a;color:var(--warn)}
-.flag.bad{background:#ff4d4d22;color:var(--bad)}
-.flag .dot{width:12px;height:12px;border-radius:50%;background:currentColor;flex:none}
-.bp{display:flex;align-items:center;gap:10px}
-.bp .num{font-size:46px}
-.bp b{font-size:40px;color:var(--mute)}
-.foot{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(transparent,var(--bg) 30%);padding:24px 16px calc(14px + env(safe-area-inset-bottom))}
-.foot .in{max-width:528px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
-.card h3{margin:0 0 10px;font-size:17px;color:var(--mute);font-weight:700}
-.vit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.v{background:var(--s2);border-radius:14px;padding:12px;border-inline-start:5px solid var(--line)}
-.v.ok{border-color:var(--ok)}.v.warn{border-color:var(--warn)}.v.bad{border-color:var(--bad)}
-.v small{display:block;color:var(--mute);font-weight:600}
-.v strong{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
-.v em{display:block;font-style:normal;font-size:16px;font-weight:700;margin-top:2px}
-.v.ok em{color:var(--ok)}.v.warn em{color:var(--warn)}.v.bad em{color:var(--bad)}
-.note{color:var(--mute);font-size:16px;line-height:1.5}
-.proto{border:2px dashed var(--or);background:#ff7a000d}
-.proto p{margin:0;line-height:1.5}
-textarea{width:100%;min-height:80px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;resize:vertical}
-.list .it{display:flex;gap:12px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;width:100%;text-align:right}
-.it .bar{width:6px;align-self:stretch;border-radius:4px;background:var(--ok)}
-.it .bar.warn{background:var(--warn)}.it .bar.bad{background:var(--bad)}
-.it .t{flex:1}
-.it .t b{display:block;font-size:18px}
-.it .t span{color:var(--mute);font-size:16px}
-.guide{border-color:var(--or)}
-.guide h3{color:var(--or2);font-size:19px;font-weight:800}
-.guide ol{margin:0;padding:0;list-style:none;counter-reset:g}
-.guide li{counter-increment:g;display:flex;gap:12px;padding:9px 0;line-height:1.45;border-top:1px solid var(--line)}
-.guide li:first-child{border-top:0}
-.guide li::before{content:counter(g);flex:none;width:28px;height:28px;border-radius:9px;background:var(--or);color:var(--orInk);font-weight:900;display:grid;place-items:center;font-size:16px}
-.guide .stop{background:#ff4d4d1f;border-inline-start:5px solid var(--bad);border-radius:12px;padding:12px;margin:12px 0 0;line-height:1.45;font-weight:600}
-.guide h4{margin:16px 0 4px;font-size:17px}
-.guide ul{margin:0;padding-inline-start:20px;line-height:1.6}
-.guide .src{display:block;color:var(--or2);padding:10px 0;line-height:1.4;border-top:1px solid var(--line)}
-.guide .src span{color:var(--mute)}
-.warnbox{background:#ffc2331a;color:var(--warn);border-radius:14px;padding:12px 14px;line-height:1.45;font-weight:600;margin:0 0 14px}
-.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 4px}
-.chips button{flex:none;min-height:46px;padding:0 16px;border-radius:999px;background:var(--s1);border:1px solid var(--line);font-weight:700;white-space:nowrap}
-.chips button.on{background:var(--or);color:var(--orInk);border-color:var(--or)}
-.lib h3{margin:20px 0 8px;font-size:20px;font-weight:800;color:var(--or2)}
-.lib a{display:block;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:0 0 8px;color:var(--ink);text-decoration:none;font-weight:700;line-height:1.35}
-.lib a span{display:block;color:var(--mute);font-weight:400;margin-top:2px}
-.search{width:100%;min-height:52px;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:0 16px;outline:none;margin:0 0 14px}
-.search:focus{border-color:var(--or)}
-.toolbar{display:flex;gap:8px;margin:0 0 14px}
-.toolbar button{flex:1;min-height:48px;border-radius:12px;background:var(--s1);border:1px solid var(--line);font-weight:700;font-size:16px}
-.empty{text-align:center;color:var(--mute);padding:40px 10px}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(100px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;font-weight:700;z-index:20}
-.toast button{color:var(--or);font-weight:900;margin-inline-start:auto}
-.link{color:var(--or2);font-weight:700;text-decoration:underline;padding:8px 0}
-.ic{width:24px;height:24px;flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tile{background:var(--card);border-radius:16px;box-shadow:0 4px 0 var(--sh);padding:16px 6px;color:var(--or2);font-weight:800;font-size:16px;display:flex;flex-direction:column;align-items:center;gap:8px}.tile .ic{width:34px;height:34px}
+.back{color:var(--or2);font-weight:800;align-self:flex-start;padding:6px 0;display:flex;gap:6px;align-items:center}
+.mic{width:116px;height:116px;border-radius:50%;margin:2px auto;background:#fff;border:4px solid var(--or);color:var(--or);display:grid;place-items:center;box-shadow:0 5px 0 var(--sh)}.mic .ic{width:50px;height:50px}
+.mic.live{background:var(--bad);border-color:var(--bad);color:#fff;animation:pu 1.2s infinite}
+@keyframes pu{0%{box-shadow:0 0 0 0 #d92d2080}100%{box-shadow:0 0 0 24px #d92d2000}}
+@media (prefers-reduced-motion:reduce){.mic.live{animation:none}}
+.status{text-align:center;color:var(--mute);font-size:16px}
+textarea{width:100%;min-height:118px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;resize:vertical}textarea:focus{border-color:var(--or);outline:0}
+.vitals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.vital{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 12px;display:block}
+.vital span{font-size:15px;color:var(--mute);display:block}.vital input{width:100%;background:transparent;border:0;font-size:24px;font-weight:900;padding:0;outline:0}
+.vital:focus-within{border-color:#1d4ed8}.vital input::placeholder{color:#b9b9b9;font-weight:600}
+.vital em{font-style:normal;font-size:14px;line-height:1.25;display:block;font-weight:700}
+.vital.auto{border-color:var(--or)}.vital.warn{border-color:#d79a00;background:var(--warnbg)}.vital.warn em{color:var(--warn)}
+.vital.bad{border-color:var(--bad);background:var(--badbg)}.vital.bad em,.vital.bad input{color:var(--bad)}
+.who{display:grid;grid-template-columns:1fr 1.7fr;gap:10px;margin-top:10px}#sex{grid-column:1/-1}.seg button{min-height:46px}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.seg button{flex:1;padding:8px 2px;font-size:16px;font-weight:700}.seg .on{background:var(--or);color:#fff}
+.cases{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.cases button{background:#fff;border:2px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:16px;min-height:44px}.cases .on{background:var(--or);border-color:var(--or);color:#fff}
+.photos{display:flex;gap:8px;flex-wrap:wrap}.photos button{padding:0;border-radius:10px;overflow:hidden}.photos img{display:block;width:78px;height:78px;object-fit:cover}
+.full{position:fixed;inset:0;background:#000d;z-index:20;display:grid;place-items:center;padding:10px}.full img{max-width:100%;max-height:92dvh}
+.alert{background:var(--badbg);border:2px solid var(--bad);border-radius:14px;padding:12px 14px;font-weight:700;color:var(--bad)}.alert.w{background:var(--warnbg);border-color:#d79a00;color:var(--warn)}.alert div{margin-top:4px}
+.guide ol{list-style:none;counter-reset:g;margin-top:6px}.guide li{counter-increment:g;display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.guide li:first-child{border:0}
+.guide ol>li::before{content:counter(g);flex:none;width:30px;height:30px;border-radius:50%;background:var(--or);color:#fff;font-weight:900;display:grid;place-items:center}
+.stop{background:var(--badbg);border-inline-start:5px solid var(--bad);border-radius:12px;padding:12px;margin-top:10px;font-weight:600}
+.src{display:block;color:var(--or2);padding:11px 0 0;font-weight:700;font-size:16px}
+.src span{display:block;color:var(--mute);font-weight:400;font-size:15px}
+.ask{list-style:disc;padding-inline-start:20px}.guide .ask li{display:list-item;border:0;padding:3px 0}
+details>summary{cursor:pointer;font-weight:800;font-size:18px;color:var(--or2);padding:4px 0}
+.sr{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.sr:last-child{border:0}.sr b{color:var(--mute);font-weight:600;white-space:nowrap}.sr .bad{color:var(--bad);font-weight:800}.sr .warn{color:var(--warn);font-weight:800}
+.search{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.chips button{white-space:nowrap;border:2px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:16px}.chips .on{background:var(--or);border-color:var(--or);color:#fff}
+.lib h3{margin:18px 0 4px}.lib a,.it{display:flex;width:100%;text-align:start;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;gap:12px;align-items:center;font-weight:600}
+.lib a{display:block}.lib a span,.it .t span{display:block;color:var(--mute);font-size:15px;font-weight:400}.it .t{flex:1}
+.bar{width:6px;align-self:stretch;border-radius:9px;background:var(--ok)}.bar.warn{background:#d79a00}.bar.bad{background:var(--bad)}
+.link{color:var(--bad);font-weight:700;padding:10px}.empty{padding:28px 0;text-align:center;color:var(--mute)}
+.toast{position:fixed;bottom:20px;inset-inline:18px;max-width:440px;margin:auto;background:#1a1a1a;color:#fff;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;z-index:9}.toast button{color:#ffa35c;font-weight:800}
 .hidden{display:none!important}
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
-    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#1A0E00" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
-    <h1 id="title">קבלת מטופל</h1>
-    <span class="timer hidden" id="timer">00:00</span>
-  </header>
-  <main id="view"></main>
+<header><h1>פרוטוקול חובש</h1><div class="st" id="timer"></div></header>
+<main id="view"></main>
 </div>
-<div class="foot" id="foot"><div class="in" id="footIn"></div></div>
-
-<script src="protocols.js"></script>
-<script>
-(()=>{
-const KEY='kabalat-metupal:v1';
-const $=s=>document.querySelector(s);
-const view=$('#view'), footIn=$('#footIn'), foot=$('#foot');
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
-const save=a=>localStorage.setItem(KEY,JSON.stringify(a));
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const pad=n=>String(n).padStart(2,'0');
-const fmtTime=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()};
-
-const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
-const IC={
- book:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14M9 8h7"/></svg>',
- plus:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
- list:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
- next:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
- back:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
- wa:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.4z"/></svg>',
- heart:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
-};
-
-/* ---- טווחים כלליים לפי גיל (עזר בלבד, לא פרוטוקול) ---- */
-const years=e=>e.age==null?null:(e.ageUnit==='m'?e.age/12:e.age);
-function hrRange(y){
-  if(y==null) return [60,100];
-  if(y<0.25) return [100,205];
-  if(y<1) return [100,180];
-  if(y<3) return [98,140];
-  if(y<6) return [80,120];
-  if(y<12) return [75,118];
-  return [60,100];
-}
-function minSys(y){
-  if(y==null) return 90;
-  if(y<1/12) return 60;
-  if(y<1) return 70;
-  if(y<10) return Math.round(70+2*Math.floor(y));
-  return 90;
-}
-function flagHr(v,e){
-  if(v==null||v==='') return null;
-  const [lo,hi]=hrRange(years(e));
-  if(v<lo) return {lv:'bad',tx:'דופק נמוך לגיל (תקין '+lo+'–'+hi+')'};
-  if(v>hi) return {lv:'bad',tx:'דופק גבוה לגיל (תקין '+lo+'–'+hi+')'};
-  return {lv:'ok',tx:'בטווח התקין לגיל'};
-}
-function flagSpo2(v){
-  if(v==null||v==='') return null;
-  if(v<=90) return {lv:'bad',tx:'סטורציה נמוכה מאוד'};
-  if(v<95) return {lv:'warn',tx:'סטורציה נמוכה'};
-  return {lv:'ok',tx:'תקינה'};
-}
-function flagBp(s,d,e){
-  if(s==null||s==='') return null;
-  const m=minSys(years(e)), adult=(years(e)??18)>=18;
-  if(s<m) return {lv:'bad',tx:'לחץ דם נמוך לגיל (מתחת ל-'+m+')'};
-  if(adult&&(s>=180||(d&&d>=120))) return {lv:'bad',tx:'לחץ דם גבוה מאוד'};
-  if(adult&&(s>=140||(d&&d>=90))) return {lv:'warn',tx:'לחץ דם גבוה'};
-  return {lv:'ok',tx:'תקין'};
-}
-const rank={ok:0,warn:1,bad:2};
-function worst(e){
-  let w=null;
-  (e.vitals||[]).forEach(v=>[flagHr(v.hr,e),flagSpo2(v.spo2),flagBp(v.sys,v.dia,e)].forEach(f=>{if(f&&(!w||rank[f.lv]>rank[w]))w=f.lv}));
-  return w||'ok';
-}
-
-const CASES=['כאב בחזה','קוצר נשימה','איבוד הכרה','פרכוס','החייאה','אירוע מוחי','תגובה אלרגית','סוכרת','תאונת דרכים','נפילה','פציעה ודימום','כוויה','פגיעת חום','היפותרמיה','לידה','מצב נפשי','אחר'];
-
-/* ---- מצב ---- */
-let cur=null, step=0, tick=null, undoT=null;
-
-function setFoot(html){footIn.innerHTML=html||'';foot.classList.toggle('hidden',!html)}
-function startTimer(){
-  const el=$('#timer');el.classList.remove('hidden');
-  clearInterval(tick);
-  const up=()=>{if(!cur){el.classList.add('hidden');return}const s=Math.floor((Date.now()-cur.t)/1000);el.textContent=pad(Math.floor(s/60))+':'+pad(s%60)};
-  up();tick=setInterval(up,1000);
-}
-function stopTimer(){clearInterval(tick);tick=null;$('#timer').classList.add('hidden')}
-function draftSave(){if(cur)localStorage.setItem(KEY+':draft',JSON.stringify({cur,step}))}
-function draftClear(){localStorage.removeItem(KEY+':draft')}
-
-/* ---- בית ---- */
-function home(){
-  cur=null;stopTimer();draftClear();
-  const all=load(), today=all.filter(e=>fmtDate(e.t)===fmtDate(Date.now())).length;
-  view.innerHTML=`
-    <p class="hero">אירוע חדש,<br>שאלה אחרי שאלה.</p>
-    <p class="sub">גיל, מה המקרה, דופק, סטורציה ולחץ דם. ערך חריג לגיל מסומן מיד באדום.</p>
-    <button class="big" id="go">${IC.plus} פתיחת אירוע</button>
-    <div style="height:12px"></div>
-    <button class="ghost" id="hist">${IC.list} אירועים קודמים (${all.length})</button>
-    <div style="height:12px"></div>
-    <button class="ghost" id="lib">${IC.book} ספריית הרפואה (${LIB.length})</button>
-    <p class="note" style="margin-top:22px">היום: ${today} אירועים. הנתונים נשמרים רק בטלפון הזה.</p>`;
-  setFoot('');
-  $('#go').onclick=()=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};step=0;startTimer();wizard()};
-  $('#hist').onclick=history;
-  $('#lib').onclick=()=>library();
-}
-
-/* ---- אשף ---- */
-const STEPS=['age','case','hr','spo2','bp'];
-function wizard(){
-  draftSave();
-  const s=STEPS[step], v=cur.vitals[cur.vitals.length-1];
-  const bars=STEPS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
-  let body='';
-  if(s==='age'){
-    body=`<p class="q">בן כמה?</p><p class="qsub">גיל משוער מספיק.</p>
-      <input class="num" id="in" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${cur.age??''}" placeholder="—">
-      <div class="seg" id="unit"><button data-u="y" class="${cur.ageUnit==='y'?'on':''}">שנים</button><button data-u="m" class="${cur.ageUnit==='m'?'on':''}">חודשים</button></div>
-      <div class="seg" id="sex"><button data-s="ז" class="${cur.sex==='ז'?'on':''}">זכר</button><button data-s="נ" class="${cur.sex==='נ'?'on':''}">נקבה</button></div>`;
-  }
-  if(s==='case'){
-    body=`<p class="q">מה המקרה?</p><p class="qsub">בוחרים אחד, ואפשר להוסיף פירוט.</p>
-      <div class="grid" id="cases">${CASES.map(c=>`<button class="tile ${cur.cat===c?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-      <div style="height:14px"></div><textarea id="note" placeholder="פירוט קצר (לא חובה)">${esc(cur.note)}</textarea>`;
-  }
-  if(s==='hr'){
-    body=`<p class="q">דופק</p><p class="qsub">פעימות בדקה.</p>
-      <input class="num" id="in" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${v.hr??''}" placeholder="—">
-      <div id="fl"></div>`;
-  }
-  if(s==='spo2'){
-    body=`<p class="q">סטורציה</p><p class="qsub">ריווי חמצן באחוזים.</p>
-      <input class="num" id="in" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${v.spo2??''}" placeholder="—">
-      <p class="unit">%</p><div id="fl"></div>`;
-  }
-  if(s==='bp'){
-    body=`<p class="q">לחץ דם</p><p class="qsub">עליון / תחתון.</p>
-      <div class="bp"><input class="num" id="in" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${v.sys??''}" placeholder="עליון"><b>/</b><input class="num" id="in2" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${v.dia??''}" placeholder="תחתון"></div>
-      <div id="fl"></div>`;
-  }
-  view.innerHTML=`<div class="steps">${bars}</div>${body}`;
-  const last=step===STEPS.length-1;
-  setFoot(`<button class="big" id="nx">${last?'לסיכום':'הבא'} ${IC.next}</button>
-    <div class="row"><button class="ghost" id="bk">${IC.back} ${step?'חזרה':'ביטול'}</button>${s!=='age'&&s!=='case'?'<button class="ghost" id="sk">דלג</button>':s==='case'?'<button class="ghost" id="now">ישר להנחיות</button>':''}</div>`);
-
-  const inp=$('#in'), inp2=$('#in2'), fl=$('#fl');
-  const n=x=>x&&x.value!==''?parseInt(x.value,10):null;
-  const showFlag=()=>{
-    if(!fl) return;
-    let f=null;
-    if(s==='hr') f=flagHr(n(inp),cur);
-    if(s==='spo2') f=flagSpo2(n(inp));
-    if(s==='bp') f=flagBp(n(inp),n(inp2),cur);
-    fl.innerHTML=f?`<div class="flag ${f.lv}"><span class="dot"></span>${esc(f.tx)}</div>`:'';
-  };
-  const commit=()=>{
-    if(s==='age') cur.age=n(inp);
-    if(s==='case') cur.note=$('#note').value.trim();
-    if(s==='hr') v.hr=n(inp);
-    if(s==='spo2') v.spo2=n(inp);
-    if(s==='bp'){v.sys=n(inp);v.dia=n(inp2)}
-    draftSave();
-  };
-  if(inp){
-    inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'');showFlag();
-      if(s==='bp'&&inp.value.length===3) inp2.focus();});
-    setTimeout(()=>inp.focus(),50);
-  }
-  if(inp2) inp2.addEventListener('input',()=>{inp2.value=inp2.value.replace(/\D/g,'');showFlag()});
-  showFlag();
-  document.querySelectorAll('#unit button').forEach(b=>b.onclick=()=>{cur.ageUnit=b.dataset.u;commit();wizard()});
-  document.querySelectorAll('#sex button').forEach(b=>b.onclick=()=>{cur.sex=cur.sex===b.dataset.s?'':b.dataset.s;commit();wizard()});
-  document.querySelectorAll('#cases button').forEach(b=>b.onclick=()=>{cur.cat=b.dataset.c;commit();wizard()});
-  view.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();$('#nx').click()}};
-
-  $('#nx').onclick=()=>{commit();if(last)summary();else{step++;wizard()}};
-  $('#bk').onclick=()=>{commit();if(step){step--;wizard()}else if(confirm('לבטל את האירוע?'))home()};
-  const now=$('#now'); if(now) now.onclick=()=>{commit();if(!cur.cat){alert('קודם בוחרים מה המקרה');return}summary()};
-  const sk=$('#sk'); if(sk) sk.onclick=()=>{if(s==='hr')v.hr=null;if(s==='spo2')v.spo2=null;if(s==='bp'){v.sys=null;v.dia=null}if(last)summary();else{step++;wizard()}};
-}
-
-/* ---- סיכום ---- */
-function ageTxt(e){if(e.age==null)return 'גיל לא ידוע';return e.ageUnit==='m'?(e.age+' חודשים'):('בן '+e.age)}
-function vitCard(label,val,unit,f){
-  return `<div class="v ${f?f.lv:''}"><small>${label}</small><strong>${val??'—'}</strong>${unit&&val!=null?' '+unit:''}${f?`<em>${esc(f.tx)}</em>`:''}</div>`;
-}
-function vitalsHtml(e){
-  return e.vitals.map((v,i)=>`
-    <div class="card"><h3>${e.vitals.length>1?'מדידה '+(i+1)+' · ':''}${fmtTime(v.t)}</h3>
-      <div class="vit">
-        ${vitCard('דופק',v.hr,'',flagHr(v.hr,e))}
-        ${vitCard('סטורציה',v.spo2,'%',flagSpo2(v.spo2))}
-        ${vitCard('לחץ דם',v.sys!=null?(v.sys+(v.dia!=null?'/'+v.dia:'')):null,'',flagBp(v.sys,v.dia,e))}
-      </div></div>`).join('');
-}
-function shareText(e){
-  const L=[];
-  L.push('*דיווח מטופל* · '+fmtDate(e.t)+' '+fmtTime(e.t));
-  L.push(ageTxt(e)+(e.sex?(' · '+(e.sex==='ז'?'זכר':'נקבה')):''));
-  L.push('המקרה: '+(e.cat||'לא צוין')+(e.note?(' – '+e.note):''));
-  e.vitals.forEach((v,i)=>{
-    const p=[];
-    if(v.hr!=null)p.push('דופק '+v.hr);
-    if(v.spo2!=null)p.push('סטורציה '+v.spo2+'%');
-    if(v.sys!=null)p.push('ל"ד '+v.sys+(v.dia!=null?'/'+v.dia:''));
-    L.push((e.vitals.length>1?'מדידה '+(i+1)+' ':'')+'('+fmtTime(v.t)+'): '+(p.join(' · ')||'לא נמדד'));
-    const fl=[flagHr(v.hr,e),flagSpo2(v.spo2),flagBp(v.sys,v.dia,e)].filter(f=>f&&f.lv!=='ok').map(f=>f.tx);
-    if(fl.length)L.push('⚠ '+fl.join(', '));
-  });
-  return L.join('\n');
-}
-function summary(fromHistory){
-  const e=cur;
-  if(!fromHistory){const all=load().filter(x=>x.id!==e.id);all.unshift(e);save(all)}
-  draftClear();scrollTo(0,0);
-  view.innerHTML=`
-    <p class="q">${esc(e.cat||'מקרה לא צוין')}</p>
-    <p class="qsub">${ageTxt(e)}${e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''} · ${fmtDate(e.t)} ${fmtTime(e.t)}${e.note?'<br>'+esc(e.note):''}</p>
-    ${vitalsHtml(e)}
-    ${guideHtml(e)}
-    <p class="note">הסימון בצבעים מבוסס על טווחים כלליים לפי גיל, לעזרה בלבד. ההחלטה הרפואית שלך ושל הפרוטוקול.</p>
-    <button class="link" id="del">מחיקת האירוע</button>`;
-  setFoot(`<button class="big" id="wa">${IC.wa} שליחה בוואטסאפ</button>
-    <div class="row"><button class="ghost" id="more">${IC.heart} מדידה נוספת</button><button class="ghost" id="done">סיום</button></div>`);
-  $('#wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText(e)),'_blank');
-  $('#more').onclick=()=>{const l=e.vitals[e.vitals.length-1];if(l.hr==null&&l.spo2==null&&l.sys==null)l.t=Date.now();else e.vitals.push({t:Date.now()});step=2;if(!tick&&Date.now()-e.t<6*3600e3)startTimer();wizard()};
-  $('#done').onclick=home;
-  $('#del').onclick=()=>removeEvent(e.id);
-}
-
-/* ---- תקציר לפי מקרה וספרייה ---- */
-function guideHtml(e){
-  const y=years(e), kid=e.cat==='החייאה'&&y!=null&&y<13;
-  const g=GUIDE[kid?'החייאה-ילד':e.cat];
-  if(!g) return `<div class="card proto"><h3>תקציר טיפול</h3><p>אין תקציר למקרה הזה. אפשר לחפש בספריית הרפואה, או להתייעץ עם המוקד הרפואי 1221.</p></div>`;
-  return `<div class="card guide"><h3>${kid?'החייאת ילד או תינוק':esc(e.cat)}: מה עושים</h3>
-    <ol>${g.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-    ${g.w?`<div class="stop">${esc(g.w)}</div>`:''}
-    ${g.a.length?`<h4>מה לשאול</h4><ul>${g.a.map(x=>`<li style="display:list-item;border:0;padding:2px 0">${esc(x)}</li>`).join('')}</ul>`:''}
-    <h4>מקור: אתר איחוד הצלה</h4>
-    ${g.r.map(r=>`<a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(SITE+r[2]))}">${esc(r[0])}<br><span>${esc(r[1])}</span></a>`).join('')}
-    <p class="note" style="margin:10px 0 0">תקציר מתוך מאמרי העשרה. לא מחליף את הפרוטוקולים של הארגון.</p></div>`;
-}
-function library(){
-  cur=null;stopTimer();
-  const cats=[...new Set(LIB.map(x=>x[3]))];let c='';
-  view.innerHTML=`<p class="q">ספריית הרפואה</p>
-    <p class="qsub">${LIB.length} מאמרים מאתר איחוד הצלה, לפי נושאים.</p>
-    <div class="warnbox">המאמרים הם להעשרה. חלקם ישנים, ולכן התאריך מופיע ליד כל אחד. הפרוטוקול המעודכן של הארגון קובע.</div>
-    <input class="search" id="q" type="search" placeholder="חיפוש נושא">
-    <div class="chips" id="chips"></div><div class="lib" id="lib"></div>`;
-  setFoot(`<button class="ghost" id="home">חזרה</button>`);
-  const draw=()=>{
-    const q=$('#q').value.trim();
-    $('#chips').innerHTML=['',...cats].map(x=>`<button data-c="${esc(x)}" class="${x===c?'on':''}">${esc(x||'הכל')}</button>`).join('');
-    document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{c=b.dataset.c;const l=$('#chips').scrollLeft;draw();$('#chips').scrollLeft=l});
-    const L=LIB.filter(x=>(!c||x[3]===c)&&(!q||(x[0]+' '+x[3]).includes(q)));
-    $('#lib').innerHTML=L.length?cats.map(k=>{const r=L.filter(x=>x[3]===k);return r.length?`<h3>${esc(k)} (${r.length})</h3>`+r.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join(''):''}).join(''):'<div class="empty">לא נמצא מאמר כזה</div>';
-  };
-  $('#q').oninput=draw;draw();$('#home').onclick=home;scrollTo(0,0);
-}
-
-/* ---- היסטוריה ---- */
-function history(){
-  cur=null;stopTimer();
-  view.innerHTML=`<p class="q">אירועים קודמים</p>
-    <input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, גיל או פירוט">
-    <div class="toolbar"><button id="csv">ייצוא לאקסל</button><button id="home">חזרה</button></div>
-    <div class="list" id="list"></div>`;
-  setFoot(`<button class="big" id="go">${IC.plus} פתיחת אירוע</button>`);
-  const draw=()=>{
-    const q=$('#q').value.trim();
-    const all=load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q));
-    $('#list').innerHTML=all.length?all.map(e=>`
-      <button class="it" data-id="${e.id}"><span class="bar ${worst(e)}"></span>
-        <span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span></span>${IC.next}</button>`).join('')
-      :`<div class="empty">${q?'לא נמצא אירוע כזה':'עוד אין אירועים שמורים'}</div>`;
-    document.querySelectorAll('.it').forEach(b=>b.onclick=()=>{cur=load().find(x=>x.id===b.dataset.id);summary(true)});
-  };
-  $('#q').oninput=draw;draw();
-  $('#csv').onclick=exportCsv;
-  $('#home').onclick=home;
-  $('#go').onclick=()=>{home();$('#go').click()};
-}
-function exportCsv(){
-  const rows=[['תאריך','שעה','גיל','מין','מקרה','פירוט','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','חריגים']];
-  load().forEach(e=>e.vitals.forEach((v,i)=>{
-    const fl=[flagHr(v.hr,e),flagSpo2(v.spo2),flagBp(v.sys,v.dia,e)].filter(f=>f&&f.lv!=='ok').map(f=>f.tx).join('; ');
-    rows.push([fmtDate(e.t),fmtTime(v.t),ageTxt(e),e.sex,e.cat,e.note,i+1,v.hr??'',v.spo2??'',v.sys??'',v.dia??'',fl]);
-  }));
-  const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  const d=new Date();a.download='אירועים-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.csv';
-  a.click();
-}
-function removeEvent(id){
-  const all=load(), idx=all.findIndex(x=>x.id===id); if(idx<0){home();return}
-  const [gone]=all.splice(idx,1); save(all); history();
-  const t=document.createElement('div');t.className='toast';t.innerHTML='האירוע נמחק <button>ביטול</button>';
-  document.body.appendChild(t);
-  t.querySelector('button').onclick=()=>{const a=load();a.splice(idx,0,gone);save(a);t.remove();history()};
-  clearTimeout(undoT);undoT=setTimeout(()=>t.remove(),6000);
-}
-
-/* ---- התחלה: המשך אירוע פתוח ---- */
-try{
-  const d=JSON.parse(localStorage.getItem(KEY+':draft'));
-  if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;step=d.step||0;startTimer();wizard()}else home();
-}catch{home()}
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-})();
-</script>
+<script src="protocols.js"></script><script src="mda.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
