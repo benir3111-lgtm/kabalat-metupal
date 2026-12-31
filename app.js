@@ -210,7 +210,7 @@ function home(){
     <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
     <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
-    <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן מד"א לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
+    <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן פרוטוקולים לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
   const start=()=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};event()};
   $('#go').onclick=start;$('#bye').onclick=bye;
   $('#t1').onclick=()=>{start();micToggle()};
@@ -357,8 +357,8 @@ function mdaHtml(k){
   return (window.MDA[k]||[]).map(m=>`<div class="card guide mda"><h3>${esc(m.t||'מה עושים')}</h3>
     <ol>${m.s.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>
     ${m.n?`<div class="stop">${esc(m.n)}</div>`:''}
-    ${m.p?`<a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${m.p}">אוגדן מד"א לחובשים, 2016, עמוד ${m.p}</a>`:''}
-    ${m.u?`<a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">${m.p?'עודכן לפי':''} אוגדן מד"א לנט"ן, אפריל 2024, עמוד ${m.u}</a>`:''}</div>`).join('');
+    ${m.p?`<a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${m.p}">אוגדן פרוטוקולים לחובשים, 2016, עמוד ${m.p}</a>`:''}
+    ${m.u?`<a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">${m.p?'עודכן לפי':''} אוגדן פרוטוקולים לנט"ן, אפריל 2024, עמוד ${m.u}</a>`:''}</div>`).join('');
 }
 function guideHtml(cat,kid){
   const k=kid?'החייאה-ילד':cat, g=GUIDE[k];
@@ -489,8 +489,8 @@ const drugHtml=d=>`<details class="drug"><summary>${esc(d.n)}<small class="${d.g
   <div class="dose"><b>מבוגר</b><span>${esc(d.a)}</span></div><div class="dose"><b>ילד</b><span>${esc(d.k)}</span></div>
   <div class="stop"><h4>מתי לא נותנים</h4>${li(d.x)}</div>
   <h4>דגשים</h4>${li(d.d)}${d.h?`<h4>מתחיל להשפיע</h4><p>${esc(d.h)}</p>`:''}${d.e?`<h4>תופעות לוואי</h4><p>${esc(d.e)}</p>`:''}
-  <a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${d.p}">אוגדן מד"א לחובשים, 2016, עמוד ${d.p}</a>
-  <a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">אוגדן מד"א לנט"ן, אפריל 2024, עמוד ${d.u}</a></details>`;
+  <a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${d.p}">אוגדן פרוטוקולים לחובשים, 2016, עמוד ${d.p}</a>
+  <a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">אוגדן פרוטוקולים לנט"ן, אפריל 2024, עמוד ${d.u}</a></details>`;
 function drugsFor(k){const L=DRUGS.filter(d=>d.c.includes(k));return L.length?`<div class="card"><h3>תרופות למקרה הזה</h3>${L.map(drugHtml).join('')}</div>`:''}
 function drugs(){
   cur=null;
@@ -510,7 +510,7 @@ function metronome(){
 function library(){
   cur=null;const cats=[...new Set(LIB.map(x=>x[3]))];let c='';
   show('library',`${back('לדף הבית')}<h2>ספריית הרפואה</h2>
-    <p class="sub">${LIB.length} מאמרים מאתר איחוד הצלה, ופרוטוקולים וספרים של מד"א. לקריאה צריך אינטרנט.</p>
+    <p class="sub">${LIB.length} מאמרים מאתר איחוד הצלה, ופרוטוקולים וספרי רפואת חירום. לקריאה צריך אינטרנט.</p>
     <input class="search" id="q" type="search" placeholder="חיפוש נושא" aria-label="חיפוש בספרייה">
     <div class="chips" id="chips"></div><div class="lib" id="lib"></div>`);
   $('#bk').onclick=home;
