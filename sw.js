@@ -1,5 +1,5 @@
-const CACHE='kabalat-metupal-v11';
-const SHELL=['./','index.html','protocols.js','mda.js','app.js','drugs.js','metro.js','lang.js','voice.js','manifest.json','icon4.svg','icon4-180.png','icon4-192.png'];
+const CACHE='kabalat-metupal-v12';
+const SHELL=['./','index.html','protocols.js','mda.js','app.js','drugs.js','metro.js','lang.js','voice.js','cloud.js','manifest.json','icon4.svg','icon4-180.png','icon4-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kabalat-metupal-')&&x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

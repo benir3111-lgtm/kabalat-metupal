@@ -1,5 +1,5 @@
 (()=>{
-const KEY='kabalat-metupal:v1';
+let KEY='kabalat-metupal:v1';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const view=$('#view'), timer=$('#timer');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -184,7 +184,7 @@ function status(){
 }
 function draft(){if(cur)localStorage.setItem(KEY+':draft',JSON.stringify({cur,step:0,here}))}
 function draftClear(){localStorage.removeItem(KEY+':draft')}
-function store(){const a=load(),i=a.findIndex(x=>x.id===cur.id);if(i<0)a.unshift(cur);else a[i]=cur;save(a)}
+function store(){const a=load(),i=a.findIndex(x=>x.id===cur.id);if(i<0)a.unshift(cur);else a[i]=cur;save(a);CLOUD.mark(cur.id,'put')}
 function dropPhotos(){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[]}
 function show(name,html){here=name;stopMic();VOICE.stop();view.innerHTML=html;scrollTo(0,0);status()}
 const back=(tx)=>`<button class="back" id="bk">${IC.back} ${tx}</button>`;
@@ -194,8 +194,11 @@ const MON={ינואר:1,פברואר:2,מרץ:3,אפריל:4,מאי:5,יוני:6
 const dnum=s=>{const m=String(s).match(/(\d+)\s+ב(\S+)\s+(\d{4})/);return m?+m[3]*1e4+(MON[m[2]]||0)*100+ +m[1]:0};
 function home(){
   cur=null;dropPhotos();draftClear();
+  if(!CLOUD.me||CLOUD.out){login();return}
   const n=load().length, last=[...LIB].sort((a,b)=>dnum(b[1])-dnum(a[1])).slice(0,3);
   show('home',`
+    <div class="me"><span>שלום, ${esc(CLOUD.me.name)}</span><button id="bye">יציאה</button></div>
+    ${CLOUD.me.role==='admin'?`<button class="btn acc" id="adm" style="flex:none">${IC.list} מסך מנהל</button>`:''}
     <div><p class="hero">ההנחיה שלך<br><em>בכל אירוע.</em></p>
     <p class="sub" style="margin-top:8px">מספרים מה רואים ואומרים מדדים. מקבלים מה לעשות לפי הפרוטוקול.</p></div>
     <button class="big" id="go">${IC.plus} אירוע חדש</button>
@@ -209,7 +212,7 @@ function home(){
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
     <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן מד"א לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
   const start=()=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};event()};
-  $('#go').onclick=start;
+  $('#go').onclick=start;$('#bye').onclick=bye;if($('#adm'))$('#adm').onclick=()=>admin();
   $('#t1').onclick=()=>{start();micToggle()};
   $('#t2').onclick=()=>{start();$('#file').click()};
   $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#hist').onclick=history;$('#lib').onclick=library;
@@ -324,7 +327,7 @@ function event(){
   draft();paint(true);drawPhotos();
   $('#bk').onclick=()=>{
     if(n>1){if(!measured(v))cur.vitals.pop();store();guide();return}
-    if(!(cur.note||measured(v)||cur.cat||cur.age!=null)||confirm('לבטל את האירוע? מה שנרשם יימחק.')){save(load().filter(x=>x.id!==cur.id));home()}
+    if(!(cur.note||measured(v)||cur.cat||cur.age!=null)||confirm('לבטל את האירוע? מה שנרשם יימחק.')){if(load().some(x=>x.id===cur.id)){save(load().filter(x=>x.id!==cur.id));CLOUD.mark(cur.id,'del')}home()}
   };
   $('#mic').onclick=micToggle;
   $('#story').oninput=()=>{if(live)stopMic();storyIn()};
@@ -404,7 +407,7 @@ function guide(speak){
     <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
       <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div></div>
     <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>`);
-  draft();if(e.cat==='החייאה')METRO.bind();
+  store();draft();if(e.cat==='החייאה')METRO.bind();
   LANG.warns(e,years(e)).forEach(w=>{const n=['אספירין','ניטרטים'].find(x=>w.startsWith('לא נותנים '+x));if(!n)return;
     $$('.mda ol li>span').forEach(x=>{if(x.textContent.includes(n)){const b=document.createElement('b');b.className='no';b.textContent=' אצל המטופל הזה: '+w+'.';x.appendChild(b)}})});
   $('#say').onclick=()=>VOICE.start(speech(e));$('#auto').onchange=x=>{VOICE.setAuto(x.target.checked);if(!x.target.checked)VOICE.stop()};
@@ -434,16 +437,21 @@ async function share(e){
   if(files.length&&navigator.canShare&&navigator.canShare({files,text})){try{await navigator.share({files,text});return}catch(x){if(x.name==='AbortError')return}}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
 }
-function summary(fromHistory){
-  const e=cur;if(!fromHistory)store();
-  show('summary',`${back(fromHistory?'לכל האירועים':'חזרה להנחיה')}<h2>סיכום אירוע</h2>
-    <div class="card"><div class="sr"><b>תאריך</b><span>${fmtDate(e.t)} ${fmtTime(e.t)}</span></div>
+function evHtml(e){return `<div class="card"><div class="sr"><b>תאריך</b><span>${fmtDate(e.t)} ${fmtTime(e.t)}</span></div>
       <div class="sr"><b>מטופל</b><span>${ageTxt(e)}${e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''}</span></div>
       <div class="sr"><b>המקרה</b><span>${esc(e.cat||'לא צוין')}</span></div>
       ${e.note?`<div class="sr" style="display:block"><b>מה שנאמר</b><br>${esc(e.note)}</div>`:''}</div>
     ${anamOf(e).rows.length>2?`<div class="card">${anamHtml(e)}</div>`:''}
     ${e.vitals.map((v,i)=>`<div class="card"><h3>${e.vitals.length>1?'מדידה '+(i+1):'מדדים'} · ${fmtTime(v.t)}</h3>
-      ${VIT.filter(x=>x[2](v)!=null).map(x=>{const f=x[3](v,e);return `<div class="sr"><b>${x[1]}</b><span class="${f?f.lv:''}">${x[2](v)}${f&&f.lv!=='ok'?' · '+esc(f.tx):''}</span></div>`}).join('')||'<p class="small">לא נמדדו</p>'}</div>`).join('')}
+      ${VIT.filter(x=>x[2](v)!=null).map(x=>{const f=x[3](v,e);return `<div class="sr"><b>${x[1]}</b><span class="${f?f.lv:''}">${x[2](v)}${f&&f.lv!=='ok'?' · '+esc(f.tx):''}</span></div>`}).join('')||'<p class="small">לא נמדדו</p>'}</div>`).join('')}`}
+function summary(fromHistory){
+  const e=cur;if(!fromHistory)store();
+  show('summary',`${back(fromHistory?'לכל האירועים':'חזרה להנחיה')}<h2>סיכום אירוע</h2>
+    ${e.rv?`<div class="alert w"><b>הערה מהמנהל</b><div style="white-space:pre-wrap">${esc(e.rv)}</div></div>`:''}
+    ${evHtml(e)}
+    <div class="card"><h3>ההנחיה התאימה למקרה?</h3><p class="small">המנהל רואה את התשובה, כדי לשפר.</p>
+      <div class="seg" id="fbS" style="margin-top:8px"><button data-v="1">כן</button><button data-v="0">לא</button></div>
+      <textarea id="fbT" style="min-height:76px;margin-top:10px" maxlength="1000" aria-label="מה לשפר" placeholder="מה היה חסר או לא מדויק?"></textarea></div>
     <button class="big" id="wa">${IC.wa} שליחה בוואטסאפ</button>
     <div class="row"><button class="btn" id="copy">העתקה</button><button class="btn" id="more">מדידה נוספת</button></div>
     <div class="row"><button class="btn" id="g">ההנחיה</button><button class="btn" id="done">לדף הבית</button></div>
@@ -454,6 +462,10 @@ function summary(fromHistory){
   $('#wa').onclick=()=>share(e);
   $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(e));$('#copy').textContent='הועתק'}catch{$('#copy').textContent='לא הצליח להעתיק'}};
   $('#del').onclick=()=>removeEvent(e.id);
+  const fb=()=>{$$('#fbS button').forEach(b=>{const on=!!e.fb&&e.fb.ok===(b.dataset.v==='1');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
+  $('#fbT').value=e.fb&&e.fb.tx||'';fb();
+  $$('#fbS button').forEach(b=>b.onclick=()=>{e.fb={ok:b.dataset.v==='1',tx:$('#fbT').value.trim()};store();fb()});
+  $('#fbT').onchange=x=>{e.fb={ok:e.fb?e.fb.ok:null,tx:x.target.value.trim()};store()};
 }
 
 /* ---- פרוטוקולים בלי אירוע ---- */
@@ -517,39 +529,149 @@ function library(){
 /* ---- היסטוריה ---- */
 function history(){
   cur=null;dropPhotos();draftClear();
-  show('history',`${back('לדף הבית')}<h2>אירועים קודמים</h2><p class="small">נשמרים רק בטלפון הזה.</p>
+  show('history',`${back('לדף הבית')}<h2>אירועים קודמים</h2><p class="small" id="sync" role="status">${syncTx()}</p>
     <input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, גיל או פירוט" aria-label="חיפוש אירוע">
     <button class="btn" id="csv" style="flex:none">ייצוא לאקסל</button><div id="list"></div>`);
   const draw=()=>{
     const q=$('#q').value.trim(), all=load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q));
     $('#list').innerHTML=all.length?all.map(e=>`<button class="it" data-id="${e.id}"><span class="bar ${worst(e)}"></span>
-      <span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span></span>${IC.next}</button>`).join('')
+      <span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span>${e.rv?'<span style="color:var(--or2);font-weight:700">יש הערה מהמנהל</span>':''}</span>${IC.next}</button>`).join('')
       :`<div class="empty">${q?'לא נמצא אירוע כזה':'עוד אין אירועים שמורים'}</div>`;
     $$('#list .it').forEach(b=>b.onclick=()=>{cur=load().find(x=>x.id===b.dataset.id);summary(true)});
   };
-  $('#q').oninput=draw;draw();$('#csv').onclick=exportCsv;$('#bk').onclick=home;
+  $('#q').oninput=draw;draw();$('#csv').onclick=()=>exportCsv();$('#bk').onclick=home;
 }
-function csvText(){
-  const rows=[['תאריך','שעה','גיל','מין','מקרה','הסיפור','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','נשימות','סוכר','GCS','חריגים']];
-  load().forEach(e=>e.vitals.forEach((v,i)=>rows.push([fmtDate(e.t),fmtTime(v.t),ageTxt(e),e.sex,e.cat,e.note,i+1,v.hr,v.spo2,v.sys,v.dia,v.rr,v.glu,v.gcs,flags(v,e).map(f=>f.tx).join('; ')])));
+function csvText(list=load(),who){
+  const rows=[['תאריך','שעה','גיל','מין','מקרה','הסיפור','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','נשימות','סוכר','GCS','חריגים','ההנחיה התאימה','מה לשפר','הערת מנהל',...(who?['חובש']:[])]];
+  list.forEach(e=>e.vitals.forEach((v,i)=>rows.push([fmtDate(e.t),fmtTime(v.t),ageTxt(e),e.sex,e.cat,e.note,i+1,v.hr,v.spo2,v.sys,v.dia,v.rr,v.glu,v.gcs,flags(v,e).map(f=>f.tx).join('; '),e.fb&&e.fb.ok!=null?(e.fb.ok?'כן':'לא'):'',e.fb&&e.fb.tx,e.rv,...(who?[who(e)]:[])])));
   const cell=c=>{let s=String(c??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   return '\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
 }
-function exportCsv(){
-  const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'}));
+function exportCsv(list,who){
+  const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(new Blob([csvText(list,who)],{type:'text/csv;charset=utf-8'}));
   a.download='אירועים-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.csv';a.click();
 }
 function removeEvent(id){
   const all=load(), idx=all.findIndex(x=>x.id===id);if(idx<0){home();return}
-  const [gone]=all.splice(idx,1);save(all);history();$$('.toast').forEach(t=>t.remove());
+  const [gone]=all.splice(idx,1);save(all);CLOUD.mark(id,'del');history();$$('.toast').forEach(t=>t.remove());
   const t=document.createElement('div');t.className='toast';t.innerHTML='האירוע נמחק <button>ביטול</button>';document.body.appendChild(t);
-  t.querySelector('button').onclick=()=>{const a=load();a.splice(idx,0,gone);save(a);t.remove();history()};
+  t.querySelector('button').onclick=()=>{const a=load();a.splice(idx,0,gone);save(a);CLOUD.mark(gone.id,'put');t.remove();history()};
   clearTimeout(undoT);undoT=setTimeout(()=>t.remove(),6000);
+}
+
+/* ---- כניסה ---- */
+const MSG={none:'השם או קוד הכונן לא נכונים.',slow:'יותר מדי ניסיונות. לנסות שוב בעוד רבע שעה.',net:'אין חיבור לאינטרנט. בכניסה הראשונה צריך קליטה.',err:'הענן לא עונה כרגע. לנסות שוב בעוד רגע.',bad:'חסר פרט או שהוא לא תקין.',taken:'השם הזה כבר קיים.',used:'הקישור הזה כבר נוצל או לא תקין.',out:'צריך להיכנס מחדש.',no:'אין הרשאה.',many:'נשמרו יותר מדי אירועים היום.'};
+const msg=j=>MSG[j.state]||MSG.err;
+const syncTx=()=>{const n=CLOUD.pending();return n?`${n===1?'אירוע אחד מחכה':n+' אירועים מחכים'} לעלות לענן. זה יקרה לבד כשתהיה קליטה.`:'הכל שמור בענן. אתה והמנהל רואים את האירועים.'};
+const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" ${at}></label>`;
+const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. למחיקת מידע פונים למנהל.</p></details>`;
+function login(){
+  cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];
+  show('login',`<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':'כניסה <em>לחובשים.</em>'}</p>
+    <p class="sub" style="margin-top:8px">${tok?'בוחרים שם, קוד כונן וסיסמה. הקישור עובד פעם אחת.':'השם וקוד הכונן שהמנהל רשם לך. נכנסים פעם אחת, והטלפון זוכר.'}</p></div>
+    <form class="form" id="lf">${fld('ln','שם משתמש','autocomplete="username" maxlength="40" required')}
+      ${fld('lc','קוד כונן','inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10" autocomplete="off" required')}
+      <div id="lpw" class="${tok?'':'hidden'}">${fld('lp',tok?'סיסמה, לפחות 10 תווים':'סיסמת מנהל',`type="password" maxlength="72" ${tok?'minlength="10" required autocomplete="new-password"':'autocomplete="current-password"'}`)}</div>
+      <p class="alert hidden" id="le" role="alert"></p>
+      <button class="big" id="lb">${tok?'פתיחת החשבון':'כניסה'}</button></form>${PRIV}
+    <p class="small">אין לך קוד? לפנות למנהל. כלי עזר פרטי, לא אפליקציה רשמית.</p>`);
+  $('#lf').onsubmit=async ev=>{
+    ev.preventDefault();const b=$('#lb'),e=$('#le');b.disabled=true;e.classList.add('hidden');
+    const p={name:$('#ln').value,code:$('#lc').value,pass:$('#lp').value};
+    const j=tok?await CLOUD.setup({...p,setup:tok}):await CLOUD.login(p);
+    if(here!=='login')return;b.disabled=false;
+    if(j.state==='ok'){if(tok)window.history.replaceState(null,'',location.pathname);boot(true);return}
+    if(j.state==='pass'){$('#lpw').classList.remove('hidden');$('#lp').focus();return}
+    e.textContent=msg(j);e.classList.remove('hidden');
+  };
+}
+async function bye(){
+  const n=CLOUD.pending();
+  if(!confirm(n?`${n} אירועים עוד לא עלו לענן. הם יישמרו בטלפון ויעלו כשתיכנס שוב. לצאת?`:'לצאת מהחשבון?'))return;
+  await CLOUD.logout();login();
+}
+/* אירועים מלפני הכניסה: עולים לענן רק אם אישרו */
+function adopt(){
+  const L=CLOUD.legacy;let old=[];try{old=JSON.parse(localStorage.getItem(L))||[]}catch{}
+  if(!old.length||localStorage.getItem(L+':asked'))return;
+  if(confirm(`בטלפון הזה שמורים ${old.length} אירועים מלפני הכניסה. להעלות אותם לענן, לחשבון שלך? המנהל יראה אותם.`)){
+    const a=load();save([...a,...old.filter(x=>!a.some(y=>y.id===x.id))].sort((x,y)=>y.t-x.t));old.forEach(x=>CLOUD.mark(x.id,'put'));localStorage.removeItem(L);
+  }else localStorage.setItem(L+':asked','1');
+}
+function boot(fresh){
+  if(!CLOUD.me){login();return}
+  KEY=CLOUD.key();
+  if(fresh||localStorage.getItem(CLOUD.legacy))adopt();
+  let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':draft'))}catch{}
+  if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;d.here==='guide'?guide():d.here==='summary'?summary():event()}else home();
+  CLOUD.onchange=()=>{ // לא מפריעים באמצע אירוע
+    if(CLOUD.out&&['home','history'].includes(here)){login();return}
+    if(here==='history'&&!$('#q').value){const s=$('#sync');if(s)s.textContent=syncTx();$('#q').oninput()}
+    if(here==='home'&&$('#hist'))$('#hist').innerHTML=`${IC.list} אירועים (${load().length})`;
+  };
+  CLOUD.flush();CLOUD.pull();
+}
+
+/* ---- מנהל ---- */
+let A=null, tab='all', fU='', fN=false;
+const nameOf=e=>{const u=A.users.find(x=>x.id===e.u);return u?u.name:'חובש שנמחק'};
+async function admin(keep){
+  cur=null;if(!keep)A=null;
+  show('admin',`${back('לדף הבית')}<h2>מסך מנהל</h2><div class="seg" id="tabs"><button data-t="all">מקרים</button><button data-t="sum">תמונה כללית</button><button data-t="med">חובשים</button></div><div id="ab" class="form"><p class="empty">טוען…</p></div>`);
+  $('#bk').onclick=home;$$('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admDraw()});
+  if(!A){const j=await CLOUD.call('all');if(here!=='admin')return;
+    if(j.state==='out'){login();return}
+    if(j.state!=='ok'){$('#ab').innerHTML=`<p class="alert">${esc(msg(j))}</p><button class="btn" id="re">לנסות שוב</button>`;$('#re').onclick=()=>admin();return}
+    A={users:j.users,ev:j.events.map(r=>({...CLOUD.norm(r),u:r.u,seen:!!r.seen,gone:!!r.gone}))}}
+  admDraw();
+}
+function admDraw(){
+  $$('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===tab);b.setAttribute('aria-pressed',b.dataset.t===tab)});
+  if(!A)return;const box=$('#ab');
+  if(tab==='all'){
+    box.innerHTML=`<input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, חובש או פירוט" aria-label="חיפוש מקרה">
+      <select class="search" id="fu" aria-label="סינון לפי חובש"><option value="">כל החובשים</option>${A.users.map(u=>`<option value="${esc(u.id)}" ${u.id===fU?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
+      <label class="chk"><input type="checkbox" id="fn" ${fN?'checked':''}> רק מה שעוד לא נבדק</label><div id="list"></div><button class="btn" id="csv" style="flex:none">ייצוא לאקסל</button>`;
+    const pickd=()=>{const q=$('#q').value.trim();return A.ev.filter(e=>(!fU||e.u===fU)&&(!fN||!e.seen)&&(!q||[e.cat,e.note,nameOf(e),ageTxt(e),fmtDate(e.t)].join(' ').includes(q)))};
+    const draw=()=>{const L=pickd();
+      $('#list').innerHTML=L.slice(0,200).map(e=>`<button class="it" data-i="${A.ev.indexOf(e)}"><span class="bar ${worst(e)}"></span><span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${esc(nameOf(e))} · ${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span>
+        <span class="tag">${[e.seen?'':'עוד לא נבדק',e.fb&&e.fb.ok===false?'ההנחיה לא התאימה':'',e.gone?'החובש מחק':''].filter(Boolean).join(' · ')}</span></span>${IC.next}</button>`).join('')+(L.length>200?'<p class="small">מוצגים 200 האחרונים. לחיפוש ישן יותר משתמשים בחיפוש.</p>':'')||'<div class="empty">אין מקרים להצגה</div>';
+      $$('#list .it').forEach(b=>b.onclick=()=>admEvent(A.ev[b.dataset.i]))};
+    $('#q').oninput=draw;$('#fu').onchange=x=>{fU=x.target.value;draw()};$('#fn').onchange=x=>{fN=x.target.checked;draw()};$('#csv').onclick=()=>exportCsv(pickd(),nameOf);draw();
+  }else if(tab==='sum'){
+    const L=A.ev.filter(e=>!e.gone&&e.t>Date.now()-30*864e5),n=L.length,fb=L.filter(e=>e.fb&&e.fb.ok!=null),no=A.ev.filter(e=>e.fb&&(e.fb.ok===false||e.fb.tx)).slice(0,20),C={};L.forEach(e=>{const c=e.cat||'לא צוין';C[c]=(C[c]||0)+1});
+    const bars=(R,m,f)=>R.map(([k,v])=>`<div class="hb"><div><span>${esc(k)}</span><span>${f(v)}</span></div><i style="width:${Math.round(v/m*100)}%"></i></div>`).join('');
+    const top=Object.entries(C).sort((a,b)=>b[1]-a[1]);
+    box.innerHTML=`<p class="small">30 הימים האחרונים</p><div class="nums"><div><b>${n}</b><span>מקרים</span></div><div><b>${new Set(L.map(e=>e.u)).size}</b><span>חובשים</span></div><div><b>${fb.length?Math.round(fb.filter(e=>e.fb.ok).length/fb.length*100)+'%':'—'}</b><span>ההנחיה התאימה</span></div></div>
+      ${n?`<div class="card"><h3>סוגי מקרים</h3>${bars(top,top[0][1],v=>v)}</div>
+      <div class="card"><h3>אילו מדדים נמדדו</h3><p class="small">בכמה מהמקרים נרשם כל מדד. נמוך אומר שכדאי להזכיר.</p>${bars(VIT.map(x=>[x[1],L.filter(e=>e.vitals.some(v=>x[2](v)!=null)).length]),n,v=>Math.round(v/n*100)+'%')}</div>`:'<div class="empty">עוד אין מקרים בחודש האחרון</div>'}
+      <div class="card"><h3>מה החובשים ביקשו לשפר</h3>${no.map(e=>`<button class="it" data-i="${A.ev.indexOf(e)}"><span class="t">${esc(e.fb.tx||'ההנחיה לא התאימה')}<span>${esc(nameOf(e))} · ${esc(e.cat||'לא צוין')} · ${fmtDate(e.t)}</span></span>${IC.next}</button>`).join('')||'<p class="small">עוד אין הערות.</p>'}</div>`;
+    $$('#ab .it').forEach(b=>b.onclick=()=>admEvent(A.ev[b.dataset.i]));
+  }else{
+    box.innerHTML=`<form class="card form" id="nf"><h3>חובש חדש</h3>${fld('nn','שם משתמש','maxlength="40" autocomplete="off" required')}${fld('nc','קוד כונן','inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10" autocomplete="off" required')}<button class="btn acc">הוספה</button><p class="small" id="nm" role="status"></p></form>
+      <div>${A.users.map(u=>`<div class="it"><span class="t"><b>${esc(u.name)}</b><span>${u.role==='admin'?'מנהל · ':''}${u.active?'':'חסום · '}${A.ev.filter(e=>e.u===u.id).length} מקרים · ${u.last?'נכנס '+fmtDate(u.last):'עוד לא נכנס'}</span></span>
+        <button class="tag" data-code="${esc(u.id)}" style="min-height:44px">קוד חדש</button>${u.role==='admin'?'':`<button class="tag" data-act="${esc(u.id)}" style="min-height:44px">${u.active?'חסימה':'שחרור'}</button>`}</div>`).join('')}</div>
+      <details class="card"><summary>החלפת סיסמת המנהל</summary><form class="form" id="pf" style="margin-top:10px">${fld('p1','הסיסמה הנוכחית','type="password" autocomplete="current-password" required')}${fld('p2','סיסמה חדשה, לפחות 10 תווים','type="password" minlength="10" maxlength="72" autocomplete="new-password" required')}<button class="btn">החלפה</button><p class="small" id="pm" role="status"></p></form></details>`;
+    const re=async j=>{if(j.state!=='ok'){alert(msg(j));return}A=null;admin()};
+    $('#nf').onsubmit=async x=>{x.preventDefault();const j=await CLOUD.call('user',{name:$('#nn').value,code:$('#nc').value});if(j.state==='ok')re(j);else if($('#nm'))$('#nm').textContent=msg(j)};
+    $$('[data-code]').forEach(b=>b.onclick=async()=>{const c=prompt('קוד כונן חדש, מספרים בלבד. החובש יצטרך להיכנס מחדש.');if(c)re(await CLOUD.call('user',{id:b.dataset.code,code:c.trim()}))});
+    $$('[data-act]').forEach(b=>b.onclick=async()=>{const u=A.users.find(x=>x.id===b.dataset.act);if(confirm(u.active?`לחסום את ${u.name}? הכניסה שלו תיפסק מיד. המקרים יישארו.`:`לשחרר את ${u.name}?`))re(await CLOUD.call('user',{id:u.id,active:!u.active}))});
+    $('#pf').onsubmit=async x=>{x.preventDefault();const j=await CLOUD.call('pass',{old:$('#p1').value,pass:$('#p2').value});if(!$('#pm'))return;$('#pm').textContent=j.state==='ok'?'הסיסמה הוחלפה.':j.state==='none'?'הסיסמה הנוכחית לא נכונה.':msg(j);if(j.state==='ok')x.target.reset()};
+  }
+}
+function admEvent(e){
+  show('admEvent',`${back('לכל המקרים')}<h2>${esc(e.cat||'מקרה לא צוין')}</h2><p class="sub">${esc(nameOf(e))}${e.gone?' · החובש מחק אצלו':''}</p>
+    ${evHtml(e)}${e.fb?`<div class="card"><h3>משוב החובש</h3><p>${e.fb.ok==null?'':e.fb.ok?'ההנחיה התאימה. ':'ההנחיה לא התאימה. '}${esc(e.fb.tx)}</p></div>`:''}
+    <div class="card"><h3>הערה לחובש</h3><p class="small">החובש רואה אותה בתוך האירוע.</p><textarea id="rv" maxlength="2000" style="margin-top:8px" aria-label="הערה לחובש">${esc(e.rv)}</textarea>
+      <button class="btn acc" id="rs" style="width:100%;margin-top:10px">שמירה וסימון כנבדק</button><p class="small" id="rm" role="status"></p></div>
+    <button class="link" id="er">מחיקה סופית מהענן</button>`);
+  $('#bk').onclick=()=>admin(true);
+  $('#rs').onclick=async()=>{const tx=$('#rv').value.trim(),j=await CLOUD.call('review',{u:e.u,id:e.id,tx});if(j.state==='ok'){e.rv=tx;e.seen=true}if($('#rm'))$('#rm').textContent=j.state==='ok'?'נשמר.':msg(j)};
+  $('#er').onclick=async()=>{if(!confirm('למחוק את המקרה מהענן לתמיד? אי אפשר לשחזר.'))return;const j=await CLOUD.call('erase',{u:e.u,id:e.id});if(j.state==='ok'){A.ev=A.ev.filter(x=>x!==e);admin(true)}else alert(msg(j))};
 }
 
 /* ---- התחלה: המשך אירוע פתוח ---- */
 if(location.hostname==='localhost')window.__t={parseVitals,parseWho,detect,shareText,speech};
-let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':draft'))}catch{}
-if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;d.here==='guide'?guide():d.here==='summary'?summary():event()}else home();
+boot();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
