@@ -179,7 +179,7 @@ function detect(raw){
 let cur=null, tick=null, undoT=null, photos=[], here='home';
 function status(){
   if(!cur||Date.now()-cur.t>6*3600e3){clearInterval(tick);tick=null;timer.innerHTML='';return}
-  const up=()=>{const s=Math.floor((Date.now()-cur.t)/1000);timer.textContent='זמן באירוע '+pad(Math.floor(s/60))+':'+pad(s%60)};
+  const up=()=>{const s=Math.floor((Date.now()-cur.t)/1000);timer.textContent=pad(Math.floor(s/60))+':'+pad(s%60)};
   clearInterval(tick);up();tick=setInterval(()=>cur?up():status(),1000);
 }
 function draft(){if(cur)localStorage.setItem(KEY+':draft',JSON.stringify({cur,step:0,here}))}
