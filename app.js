@@ -535,19 +535,33 @@ function library(){
 }
 
 /* ---- היסטוריה ---- */
+/* ---- הוצאה: מה שמוצג ברשימה הוא מה שיוצא ---- */
+const outUi=n=>{$('#csv').disabled=$('#waL').disabled=!n;$('#outN').textContent=n?(n===1?'יוצא האירוע שמוצג למטה.':`יוצאים ${n} האירועים שמוצגים למטה. חיפוש מצמצם את הרשימה.`):''};
+function listText(L,who){
+  const out=[`*${L.length===1?'אירוע אחד':L.length+' אירועים'}* · פרוטוקול יד ביד לחובש`];let len=out[0].length,k=0;
+  for(const e of L){
+    const v=e.vitals[e.vitals.length-1],p=VIT.filter(x=>x[2](v)!=null).map(x=>x[1].replace(' %','')+' '+x[2](v)+(x[0]==='spo2'?'%':'')),f=flags(v,e);
+    const t=[`*${fmtDate(e.t)} ${fmtTime(e.t)}* · ${e.cat||'מקרה לא צוין'}`,(who?who(e)+' · ':'')+ageTxt(e)+(e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''),p.length?'מדדים: '+p.join(' · '):'מדדים: לא נמדדו',f.length?'חריג: '+f.map(x=>x.tx).join(', '):''].filter(Boolean).join('\n');
+    if(k&&len+t.length>3500)break;out.push(t);len+=t.length;k++;
+  }
+  if(k<L.length)out.push(`ועוד ${L.length-k} אירועים. הרשימה המלאה נמצאת בייצוא לאקסל.`);
+  return out.join('\n\n');
+}
+const sendList=(L,who)=>window.open('https://wa.me/?text='+encodeURIComponent(L.length===1&&!who?shareText(L[0]):listText(L,who)),'_blank','noopener');
 function history(){
   cur=null;dropPhotos();draftClear();
   show('history',`${back('לדף הבית')}<h2>אירועים קודמים</h2><p class="small" id="sync" role="status">${syncTx()}</p>
     <input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, גיל או פירוט" aria-label="חיפוש אירוע">
-    <button class="btn" id="csv" style="flex:none">ייצוא לאקסל</button><div id="list"></div>`);
+    <div class="row"><button class="btn" id="csv">${IC.list} ייצוא לאקסל</button><button class="btn" id="waL">${IC.wa} שליחה בוואטסאפ</button></div><p class="small" id="outN" role="status"></p><div id="list"></div>`);
+  const found=()=>{const q=$('#q').value.trim();return load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q))};
   const draw=()=>{
-    const q=$('#q').value.trim(), all=load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q));
+    const q=$('#q').value.trim(), all=found();outUi(all.length);
     $('#list').innerHTML=all.length?all.map(e=>`<button class="it" data-id="${e.id}"><span class="bar ${worst(e)}"></span>
       <span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span>${e.rv?'<span style="color:var(--or2);font-weight:700">יש הערה מהמנהל</span>':''}</span>${IC.next}</button>`).join('')
       :`<div class="empty">${q?'לא נמצא אירוע כזה':'עוד אין אירועים שמורים'}</div>`;
     $$('#list .it').forEach(b=>b.onclick=()=>{cur=load().find(x=>x.id===b.dataset.id);summary(true)});
   };
-  $('#q').oninput=draw;draw();$('#csv').onclick=()=>exportCsv();$('#bk').onclick=home;
+  $('#q').oninput=draw;draw();$('#csv').onclick=()=>exportCsv(found());$('#waL').onclick=()=>sendList(found());$('#bk').onclick=home;
 }
 function csvText(list=load(),who){
   const rows=[['תאריך','שעה','גיל','מין','מקרה','הסיפור','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','נשימות','סוכר','GCS','חריגים','ההנחיה התאימה','מה לשפר','הערת מנהל',...(who?['חובש']:[])]];
@@ -643,13 +657,13 @@ function admDraw(){
   if(tab==='all'){
     box.innerHTML=`<input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, חובש או פירוט" aria-label="חיפוש מקרה">
       <select class="search" id="fu" aria-label="סינון לפי חובש"><option value="">כל החובשים</option>${A.users.map(u=>`<option value="${esc(u.id)}" ${u.id===fU?'selected':''}>${esc(u.name)}</option>`).join('')}</select>
-      <label class="chk"><input type="checkbox" id="fn" ${fN?'checked':''}> רק מה שעוד לא נבדק</label><div id="list"></div><button class="btn" id="csv" style="flex:none">ייצוא לאקסל</button>`;
+      <label class="chk"><input type="checkbox" id="fn" ${fN?'checked':''}> רק מה שעוד לא נבדק</label><div class="row"><button class="btn" id="csv">${IC.list} ייצוא לאקסל</button><button class="btn" id="waL">${IC.wa} שליחה בוואטסאפ</button></div><p class="small" id="outN" role="status"></p><div id="list"></div>`;
     const pickd=()=>{const q=$('#q').value.trim();return A.ev.filter(e=>(!fU||e.u===fU)&&(!fN||!e.seen)&&(!q||[e.cat,e.note,nameOf(e),ageTxt(e),fmtDate(e.t)].join(' ').includes(q)))};
-    const draw=()=>{const L=pickd();
+    const draw=()=>{const L=pickd();outUi(L.length);
       $('#list').innerHTML=L.slice(0,200).map(e=>`<button class="it" data-i="${A.ev.indexOf(e)}"><span class="bar ${worst(e)}"></span><span class="t"><b>${esc(e.cat||'מקרה לא צוין')}</b><span>${esc(nameOf(e))} · ${ageTxt(e)} · ${fmtDate(e.t)} ${fmtTime(e.t)}</span>
         <span class="tag">${[e.seen?'':'עוד לא נבדק',e.fb&&e.fb.ok===false?'ההנחיה לא התאימה':'',e.gone?'החובש מחק':''].filter(Boolean).join(' · ')}</span></span>${IC.next}</button>`).join('')+(L.length>200?'<p class="small">מוצגים 200 האחרונים. לחיפוש ישן יותר משתמשים בחיפוש.</p>':'')||'<div class="empty">אין מקרים להצגה</div>';
       $$('#list .it').forEach(b=>b.onclick=()=>admEvent(A.ev[b.dataset.i]))};
-    $('#q').oninput=draw;$('#fu').onchange=x=>{fU=x.target.value;draw()};$('#fn').onchange=x=>{fN=x.target.checked;draw()};$('#csv').onclick=()=>exportCsv(pickd(),nameOf);draw();
+    $('#q').oninput=draw;$('#fu').onchange=x=>{fU=x.target.value;draw()};$('#fn').onchange=x=>{fN=x.target.checked;draw()};$('#csv').onclick=()=>exportCsv(pickd(),nameOf);$('#waL').onclick=()=>sendList(pickd(),nameOf);draw();
   }else if(tab==='sum'){
     const L=A.ev.filter(e=>!e.gone&&e.t>Date.now()-30*864e5),n=L.length,fb=L.filter(e=>e.fb&&e.fb.ok!=null),no=A.ev.filter(e=>e.fb&&(e.fb.ok===false||e.fb.tx)).slice(0,20),C={};L.forEach(e=>{const c=e.cat||'לא צוין';C[c]=(C[c]||0)+1});
     const bars=(R,m,f)=>R.map(([k,v])=>`<div class="hb"><div><span>${esc(k)}</span><span>${f(v)}</span></div><i style="width:${Math.round(v/m*100)}%"></i></div>`).join('');
@@ -676,14 +690,15 @@ function admEvent(e){
     ${evHtml(e)}${e.fb?`<div class="card"><h3>משוב החובש</h3><p>${e.fb.ok==null?'':e.fb.ok?'ההנחיה התאימה. ':'ההנחיה לא התאימה. '}${esc(e.fb.tx)}</p></div>`:''}
     <div class="card"><h3>הערה לחובש</h3><p class="small">החובש רואה אותה בתוך האירוע.</p><textarea id="rv" maxlength="2000" style="margin-top:8px" aria-label="הערה לחובש">${esc(e.rv)}</textarea>
       <button class="btn acc" id="rs" style="width:100%;margin-top:10px">שמירה וסימון כנבדק</button><p class="small" id="rm" role="status"></p></div>
+    <button class="btn" id="wa" style="flex:none">${IC.wa} שליחה בוואטסאפ</button>
     <button class="link" id="er">מחיקה סופית מהענן</button>`);
-  $('#bk').onclick=()=>admin(true);
+  $('#bk').onclick=()=>admin(true);$('#wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent('חובש: '+nameOf(e)+'\n'+shareText(e)),'_blank','noopener');
   $('#rs').onclick=async()=>{const tx=$('#rv').value.trim(),j=await CLOUD.call('review',{u:e.u,id:e.id,tx});if(j.state==='ok'){e.rv=tx;e.seen=true}if($('#rm'))$('#rm').textContent=j.state==='ok'?'נשמר.':msg(j)};
   $('#er').onclick=async()=>{if(!confirm('למחוק את המקרה מהענן לתמיד? אי אפשר לשחזר.'))return;const j=await CLOUD.call('erase',{u:e.u,id:e.id});if(j.state==='ok'){A.ev=A.ev.filter(x=>x!==e);admin(true)}else alert(msg(j))};
 }
 
 /* ---- התחלה: המשך אירוע פתוח ---- */
-if(location.hostname==='localhost')window.__t={parseVitals,parseWho,detect,shareText,speech};
+if(location.hostname==='localhost')window.__t={parseVitals,parseWho,detect,shareText,speech,listText,csvText};
 boot();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
