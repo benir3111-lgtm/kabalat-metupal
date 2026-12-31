@@ -1,0 +1,31 @@
+{
+  "name": "ניהול חובשים",
+  "short_name": "ניהול חובשים",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./nihul.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#12305c",
+  "icons": [
+    {
+      "src": "nihul-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "nihul-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "nihul.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./nihul.html"
+}

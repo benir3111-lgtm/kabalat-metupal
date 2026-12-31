@@ -1,7 +1,7 @@
 /* כניסה וסנכרון. עובד גם בלי קליטה: שומר קודם בטלפון, ומעלה כשיש אינטרנט */
 window.CLOUD=(()=>{
 const BASE=location.hostname==='localhost'?location.origin:'https://sjvulccupotxtqlflase.supabase.co', APIKEY='sb_publishable_hpU6QvnweDoWntvkklqEtg_NdHo6jhC';
-const P='kabalat-metupal:', ME=P+'me';
+const P='kabalat-metupal:', ADM=!!window.ADMIN_PAGE, ME=P+(ADM?'me-admin':'me');
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let me=get(ME,null), busy=false, again=false, out=false;
 const api={onchange(){}, get me(){return me}, get out(){return out},
@@ -24,7 +24,7 @@ api.setup=async p=>{const j=await call('setup',p,'');if(j.state==='ok')enter(j);
 api.pending=()=>Object.keys(q()).length;
 api.mark=(id,op)=>{if(!me)return;const a=q();a[id]={op,v:Date.now()+Math.random()};put(qk(),a);flush()};
 api.logout=async()=>{
-  const k=api.key(),clean=!api.pending();await call('logout');
+  const k=api.key(),clean=!ADM&&!api.pending();await call('logout');
   if(clean)[k,k+':draft',qk()].forEach(x=>localStorage.removeItem(x));
   localStorage.removeItem(ME);me=null;out=false;
 };

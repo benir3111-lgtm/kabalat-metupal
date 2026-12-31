@@ -193,12 +193,12 @@ const back=(tx)=>`<button class="back" id="bk">${IC.back} ${tx}</button>`;
 const MON={ינואר:1,פברואר:2,מרץ:3,אפריל:4,מאי:5,יוני:6,יולי:7,אוגוסט:8,ספטמבר:9,אוקטובר:10,נובמבר:11,דצמבר:12};
 const dnum=s=>{const m=String(s).match(/(\d+)\s+ב(\S+)\s+(\d{4})/);return m?+m[3]*1e4+(MON[m[2]]||0)*100+ +m[1]:0};
 function home(){
+  if(ADM){admin();return}
   cur=null;dropPhotos();draftClear();
   if(!CLOUD.me||CLOUD.out){login();return}
   const n=load().length, last=[...LIB].sort((a,b)=>dnum(b[1])-dnum(a[1])).slice(0,3);
   show('home',`
     <div class="me"><span>שלום, ${esc(CLOUD.me.name)}</span><button id="bye">יציאה</button></div>
-    ${CLOUD.me.role==='admin'?`<button class="btn acc" id="adm" style="flex:none">${IC.list} מסך מנהל</button>`:''}
     <div><p class="hero">ההנחיה שלך<br><em>בכל אירוע.</em></p>
     <p class="sub" style="margin-top:8px">מספרים מה רואים ואומרים מדדים. מקבלים מה לעשות לפי הפרוטוקול.</p></div>
     <button class="big" id="go">${IC.plus} אירוע חדש</button>
@@ -212,7 +212,7 @@ function home(){
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
     <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן מד"א לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
   const start=()=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};event()};
-  $('#go').onclick=start;$('#bye').onclick=bye;if($('#adm'))$('#adm').onclick=()=>admin();
+  $('#go').onclick=start;$('#bye').onclick=bye;
   $('#t1').onclick=()=>{start();micToggle()};
   $('#t2').onclick=()=>{start();$('#file').click()};
   $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#hist').onclick=history;$('#lib').onclick=library;
@@ -560,33 +560,35 @@ function removeEvent(id){
 }
 
 /* ---- כניסה ---- */
-const MSG={none:'השם או קוד הכונן לא נכונים.',slow:'יותר מדי ניסיונות. לנסות שוב בעוד רבע שעה.',net:'אין חיבור לאינטרנט. בכניסה הראשונה צריך קליטה.',err:'הענן לא עונה כרגע. לנסות שוב בעוד רגע.',bad:'חסר פרט או שהוא לא תקין.',taken:'השם הזה כבר קיים.',used:'הקישור הזה כבר נוצל או לא תקין.',out:'צריך להיכנס מחדש.',no:'אין הרשאה.',many:'נשמרו יותר מדי אירועים היום.'};
+const ADM=!!window.ADMIN_PAGE;
+const MSG={medic:'החשבון הזה הוא של חובש. לדף הניהול נכנסים רק עם חשבון מנהל.',none:'השם או קוד הכונן לא נכונים.',slow:'יותר מדי ניסיונות. לנסות שוב בעוד רבע שעה.',net:'אין חיבור לאינטרנט. בכניסה הראשונה צריך קליטה.',err:'הענן לא עונה כרגע. לנסות שוב בעוד רגע.',bad:'חסר פרט או שהוא לא תקין.',taken:'השם הזה כבר קיים.',used:'הקישור הזה כבר נוצל או לא תקין.',out:'צריך להיכנס מחדש.',no:'אין הרשאה.',many:'נשמרו יותר מדי אירועים היום.'};
 const msg=j=>MSG[j.state]||MSG.err;
 const syncTx=()=>{const n=CLOUD.pending();return n?`${n===1?'אירוע אחד מחכה':n+' אירועים מחכים'} לעלות לענן. זה יקרה לבד כשתהיה קליטה.`:'הכל שמור בענן. אתה והמנהל רואים את האירועים.'};
 const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" ${at}></label>`;
 const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. למחיקת מידע פונים למנהל.</p></details>`;
 function login(){
   cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];
-  show('login',`<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':'כניסה <em>לחובשים.</em>'}</p>
-    <p class="sub" style="margin-top:8px">${tok?'בוחרים שם, קוד כונן וסיסמה. הקישור עובד פעם אחת.':'השם וקוד הכונן שהמנהל רשם לך. נכנסים פעם אחת, והטלפון זוכר.'}</p></div>
+  show('login',`<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':ADM?'כניסת <em>מנהל.</em>':'כניסה <em>לחובשים.</em>'}</p>
+    <p class="sub" style="margin-top:8px">${tok?'בוחרים שם, קוד כונן וסיסמה. הקישור עובד פעם אחת.':ADM?'שם, קוד כונן וסיסמת המנהל.':'השם וקוד הכונן שהמנהל רשם לך. נכנסים פעם אחת, והטלפון זוכר.'}</p></div>
     <form class="form" id="lf">${fld('ln','שם משתמש','autocomplete="username" maxlength="40" required')}
       ${fld('lc','קוד כונן','inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10" autocomplete="off" required')}
-      <div id="lpw" class="${tok?'':'hidden'}">${fld('lp',tok?'סיסמה, לפחות 10 תווים':'סיסמת מנהל',`type="password" maxlength="72" ${tok?'minlength="10" required autocomplete="new-password"':'autocomplete="current-password"'}`)}</div>
+      <div id="lpw" class="${tok||ADM?'':'hidden'}">${fld('lp',tok?'סיסמה, לפחות 10 תווים':'סיסמת מנהל',`type="password" maxlength="72" ${tok?'minlength="10" required autocomplete="new-password"':'autocomplete="current-password"'}`)}</div>
       <p class="alert hidden" id="le" role="alert"></p>
       <button class="big" id="lb">${tok?'פתיחת החשבון':'כניסה'}</button></form>${PRIV}
-    <p class="small">אין לך קוד? לפנות למנהל. כלי עזר פרטי, לא אפליקציה רשמית.</p>`);
+    <p class="small">${ADM?'':'אין לך קוד? לפנות למנהל. '}כלי עזר פרטי, לא אפליקציה רשמית.</p>`);
   $('#lf').onsubmit=async ev=>{
     ev.preventDefault();const b=$('#lb'),e=$('#le');b.disabled=true;e.classList.add('hidden');
     const p={name:$('#ln').value,code:$('#lc').value,pass:$('#lp').value};
     const j=tok?await CLOUD.setup({...p,setup:tok}):await CLOUD.login(p);
     if(here!=='login')return;b.disabled=false;
+    if(j.state==='ok'&&ADM&&j.role!=='admin'){await CLOUD.logout();j.state='medic'}
     if(j.state==='ok'){if(tok)window.history.replaceState(null,'',location.pathname);boot(true);return}
     if(j.state==='pass'){$('#lpw').classList.remove('hidden');$('#lp').focus();return}
     e.textContent=msg(j);e.classList.remove('hidden');
   };
 }
 async function bye(){
-  const n=CLOUD.pending();
+  const n=ADM?0:CLOUD.pending();
   if(!confirm(n?`${n} אירועים עוד לא עלו לענן. הם יישמרו בטלפון ויעלו כשתיכנס שוב. לצאת?`:'לצאת מהחשבון?'))return;
   await CLOUD.logout();login();
 }
@@ -599,7 +601,9 @@ function adopt(){
   }else localStorage.setItem(L+':asked','1');
 }
 function boot(fresh){
-  if(!CLOUD.me){login();return}
+  const h=location.hash;if(!ADM&&h.startsWith('#setup=')){location.replace('nihul.html'+h);return}
+  if(!CLOUD.me||h.startsWith('#setup=')){login();return}
+  if(ADM){admin();return}
   KEY=CLOUD.key();
   if(fresh||localStorage.getItem(CLOUD.legacy))adopt();
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':draft'))}catch{}
@@ -617,8 +621,8 @@ let A=null, tab='all', fU='', fN=false;
 const nameOf=e=>{const u=A.users.find(x=>x.id===e.u);return u?u.name:'חובש שנמחק'};
 async function admin(keep){
   cur=null;if(!keep)A=null;
-  show('admin',`${back('לדף הבית')}<h2>מסך מנהל</h2><div class="seg" id="tabs"><button data-t="all">מקרים</button><button data-t="sum">תמונה כללית</button><button data-t="med">חובשים</button></div><div id="ab" class="form"><p class="empty">טוען…</p></div>`);
-  $('#bk').onclick=home;$$('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admDraw()});
+  show('admin',`<div class="me"><span>שלום, ${esc(CLOUD.me.name)}</span><button id="bye">יציאה</button></div><h2>מקרים וחובשים</h2><div class="seg" id="tabs"><button data-t="all">מקרים</button><button data-t="sum">תמונה כללית</button><button data-t="med">חובשים</button></div><div id="ab" class="form"><p class="empty">טוען…</p></div>`);
+  $('#bye').onclick=bye;$$('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admDraw()});
   if(!A){const j=await CLOUD.call('all');if(here!=='admin')return;
     if(j.state==='out'){login();return}
     if(j.state!=='ok'){$('#ab').innerHTML=`<p class="alert">${esc(msg(j))}</p><button class="btn" id="re">לנסות שוב</button>`;$('#re').onclick=()=>admin();return}
