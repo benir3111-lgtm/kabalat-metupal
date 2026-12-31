@@ -71,6 +71,13 @@ details>summary{cursor:pointer;font-weight:800;font-size:18px;color:var(--or2);p
 .bar{width:6px;align-self:stretch;border-radius:9px;background:var(--ok)}.bar.warn{background:#d79a00}.bar.bad{background:var(--bad)}
 .link{color:var(--bad);font-weight:700;padding:10px}.empty{padding:28px 0;text-align:center;color:var(--mute)}
 .toast{position:fixed;bottom:20px;inset-inline:18px;max-width:440px;margin:auto;background:#1a1a1a;color:#fff;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;z-index:9}.toast button{color:#ffa35c;font-weight:800}
+.metro{text-align:center;display:flex;flex-direction:column;gap:10px}.metro h3{text-align:start}
+#mGo{width:176px;height:176px;border-radius:50%;margin:4px auto;background:#fff;border:6px solid var(--or);color:var(--or2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 var(--sh)}
+#mNum{font-size:58px;font-weight:900;line-height:1}#mNum.br{font-size:29px}#mTx{font-weight:700;font-size:16px;margin-top:4px}#mGo.live{border-color:var(--bad);color:var(--bad)}#mGo.hit{background:var(--bad);color:#fff}
+#mBar{position:fixed;bottom:0;inset-inline:0;max-width:480px;margin:auto;background:var(--bad);color:#fff;z-index:8;padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;font-weight:800}#mBar button{background:#fff;color:var(--bad);border-radius:10px;padding:9px 18px;font-weight:900}
+.drug{border-top:1px solid var(--line)}.drug:first-of-type{border:0}.drug>summary{color:var(--ink);padding:12px 0;list-style-position:inside}.drug>summary small{display:block;font-size:15px;font-weight:600;color:var(--or2)}.drug>summary small.h{color:var(--bad)}
+.drug .dose{background:#fff;border:2px solid var(--or);border-radius:12px;padding:10px 12px;margin-bottom:8px}.drug .dose b{display:block;color:var(--mute);font-size:15px;font-weight:600}.drug .dose span{font-weight:800}
+.drug h4{margin:10px 0 2px;font-size:17px}.drug ul{padding-inline-start:20px}.drug .stop h4{margin:0 0 2px;color:var(--bad)}.drug .src{padding-bottom:6px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -79,7 +86,8 @@ details>summary{cursor:pointer;font-weight:800;font-size:18px;color:var(--or2);p
 <header><h1>פרוטוקול חובש</h1><div class="st" id="timer"></div></header>
 <main id="view"></main>
 </div>
-<script src="protocols.js"></script><script src="mda.js"></script>
+<div id="mBar" class="hidden"><span id="mBarT"></span><button id="mBarStop">עצירה</button></div>
+<script src="protocols.js"></script><script src="mda.js"></script><script src="drugs.js"></script><script src="metro.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -12,6 +12,8 @@ const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth
 const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
 const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC={
+ bell:S('<path d="M8.5 3h7l4 18h-15z"/><path d="M12 16 18 6M6 16h12"/>'),
+ pill:S('<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9 9 6 6"/>'),
  mic:S('<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>'),
  cam:S('<path d="M3 8a2 2 0 0 1 2-2h2.5L9 3.5h6L16.5 6H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>'),
  phone:S('<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/>'),
@@ -191,6 +193,7 @@ function home(){
       <button class="tile" id="t1">${IC.mic}הקלטת מקרה</button>
       <button class="tile" id="t2">${IC.cam}צילום מדדים</button>
       <button class="tile" id="t3">${IC.heart}פרוטוקולים</button></div>
+    <div class="row"><button class="btn" id="met">${IC.bell} מטרונום</button><button class="btn" id="drg">${IC.pill} תרופות</button></div>
     <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
     <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
@@ -199,7 +202,7 @@ function home(){
   $('#go').onclick=start;
   $('#t1').onclick=()=>{start();micToggle()};
   $('#t2').onclick=()=>{start();$('#file').click()};
-  $('#t3').onclick=protocols;$('#hist').onclick=history;$('#lib').onclick=library;
+  $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#hist').onclick=history;$('#lib').onclick=library;
 }
 
 /* ---- אירוע ---- */
@@ -326,11 +329,11 @@ function guide(){
   show('guide',`${back('חזרה לאירוע')}
     <h2>${e.cat&&e.cat!=='אחר'?esc(kid?'החייאת ילד או תינוק':e.cat):'גישה כללית'}</h2>
     ${e.cat?'':'<p class="sub">לא נבחר סוג מקרה, ולכן זו ההנחיה הכללית.</p>'}
-    ${alertHtml(e)}${guideHtml(e.cat||'אחר',kid)}${askHtml(kid?'החייאה-ילד':e.cat)}
+    ${alertHtml(e)}${e.cat==='החייאה'?METRO.html():''}${guideHtml(e.cat||'אחר',kid)}${drugsFor(e.cat)}${askHtml(kid?'החייאה-ילד':e.cat)}
     <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
       <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div></div>
     <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>`);
-  draft();
+  draft();if(e.cat==='החייאה')METRO.bind();
   $('#bk').onclick=event;$('#wa').onclick=()=>share(e);$('#more').onclick=()=>more(e);$('#sum').onclick=()=>summary();
 }
 function more(e){
@@ -386,8 +389,32 @@ function protocols(){
   const draw=()=>{const q=$('#q').value.trim();
     const L=names.filter(k=>!q||(nm(k)+JSON.stringify(window.MDA[k]||'')+JSON.stringify((GUIDE[k]||{}).s||'')).includes(q));
     $('#pl').innerHTML=L.map(k=>`<button class="it" data-k="${esc(k)}"><span class="t"><b>${esc(nm(k))}</b>${(window.MDA[k]||[]).length>1?`<span>${esc(MDA[k].map(m=>m.t).filter(Boolean).join(' · '))}</span>`:''}</span>${IC.next}</button>`).join('')||'<div class="empty">לא נמצא</div>';
-    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${askHtml(k)}`);$('#bk').onclick=protocols})};
+    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${k.startsWith('החייאה')?METRO.html():''}${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${drugsFor(k)}${askHtml(k)}`);if(k.startsWith('החייאה'))METRO.bind();$('#bk').onclick=protocols})};
   $('#q').oninput=draw;draw();
+}
+
+/* ---- תרופות ומטרונום ---- */
+const li=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+const drugHtml=d=>`<details class="drug"><summary>${esc(d.n)}<small class="${d.g.includes('רק')?'h':''}">${esc(d.g)}</small></summary>
+  <p class="small">${esc(d.l)}</p><p style="margin:4px 0 10px"><b>למה:</b> ${esc(d.i)}</p>
+  <div class="dose"><b>מבוגר</b><span>${esc(d.a)}</span></div><div class="dose"><b>ילד</b><span>${esc(d.k)}</span></div>
+  <div class="stop"><h4>מתי לא נותנים</h4>${li(d.x)}</div>
+  <h4>דגשים</h4>${li(d.d)}${d.h?`<h4>מתחיל להשפיע</h4><p>${esc(d.h)}</p>`:''}${d.e?`<h4>תופעות לוואי</h4><p>${esc(d.e)}</p>`:''}
+  <a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${d.p}">אוגדן מד"א לחובשים, 2016, עמוד ${d.p}</a>
+  <a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">אוגדן מד"א לנט"ן, אפריל 2024, עמוד ${d.u}</a></details>`;
+function drugsFor(k){const L=DRUGS.filter(d=>d.c.includes(k));return L.length?`<div class="card"><h3>תרופות למקרה הזה</h3>${L.map(drugHtml).join('')}</div>`:''}
+function drugs(){
+  cur=null;
+  show('drugs',`${back('לדף הבית')}<h2>תרופות</h2><p class="sub">מה חובש נותן, מה הוא רק עוזר לקחת, וכמה.</p>
+    <input class="search" id="q" type="search" placeholder="חיפוש תרופה או מצב" aria-label="חיפוש תרופה"><div class="card" id="dl"></div>
+    <p class="small">לפני כל תרופה: לשאול על אלרגיות, לבדוק תוקף, ולרשום שעה ומינון. בכל ספק מתייעצים עם המוקד הרפואי. הסמכויות בארגון שלך קובעות.</p>`);
+  $('#bk').onclick=home;
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase();$('#dl').innerHTML=DRUGS.filter(d=>!q||[d.n,d.l,d.i,d.c].join(' ').toLowerCase().includes(q)).map(drugHtml).join('')||'<div class="empty">לא נמצאה תרופה כזאת</div>'};
+  $('#q').oninput=draw;draw();
+}
+function metronome(){
+  cur=null;show('metronome',`${back('לדף הבית')}${METRO.html()}<div class="card guide"><h3>תזכורת</h3><ol>${['לחץ במרכז החזה. מבוגר: 5–6 ס"מ. ילד: שליש מעומק החזה','לתת לחזה לחזור עד הסוף בין לחיצה ללחיצה','לא מפסיקים לעסות, חוץ מהנשמות, בדיקת דופק ושוק','דפיברילטור בהקדם. מיד אחרי שוק חוזרים לעסות'].map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol></div>`);
+  $('#bk').onclick=home;METRO.bind();
 }
 
 /* ---- ספרייה ---- */
