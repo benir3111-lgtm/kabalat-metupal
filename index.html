@@ -74,7 +74,11 @@ details>summary{cursor:pointer;font-weight:800;font-size:18px;color:var(--or2);p
 .metro{text-align:center;display:flex;flex-direction:column;gap:10px}.metro h3{text-align:start}
 #mGo{width:176px;height:176px;border-radius:50%;margin:4px auto;background:#fff;border:6px solid var(--or);color:var(--or2);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 var(--sh)}
 #mNum{font-size:58px;font-weight:900;line-height:1}#mNum.br{font-size:29px}#mTx{font-weight:700;font-size:16px;margin-top:4px}#mGo.live{border-color:var(--bad);color:var(--bad)}#mGo.hit{background:var(--bad);color:#fff}
-#mBar{position:fixed;bottom:0;inset-inline:0;max-width:480px;margin:auto;background:var(--bad);color:#fff;z-index:8;padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;font-weight:800}#mBar button{background:#fff;color:var(--bad);border-radius:10px;padding:9px 18px;font-weight:900}
+#dock{position:fixed;bottom:0;inset-inline:0;max-width:480px;margin:auto;z-index:8}.saying{background:#fff0e3;outline:3px solid var(--or);border-radius:12px}body:has(#dock>:not(.hidden)) main{padding-bottom:190px}
+#vBar{background:#1a1a1a;color:#fff;padding:12px 18px;font-weight:700}#vBar .row{margin-top:10px}#vBar button{flex:1;background:#fff;color:#1a1a1a;border-radius:10px;padding:10px 4px;font-weight:800;min-height:46px}#vBar #vPlay{background:var(--or);color:#fff}
+.no{display:block;color:var(--bad)}.miss{border-top:1px solid var(--line);margin-top:6px;padding-top:10px}.chk{display:flex;gap:10px;align-items:center;font-weight:700;min-height:44px}.chk input{width:24px;height:24px;accent-color:var(--or)}
+.vital.ask{border-color:#d79a00;background:var(--warnbg)}.vital.ask em{color:var(--warn)}
+#mBar{background:var(--bad);color:#fff;padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;font-weight:800}#mBar button{background:#fff;color:var(--bad);border-radius:10px;padding:9px 18px;font-weight:900}
 .drug{border-top:1px solid var(--line)}.drug:first-of-type{border:0}.drug>summary{color:var(--ink);padding:12px 0;list-style-position:inside}.drug>summary small{display:block;font-size:15px;font-weight:600;color:var(--or2)}.drug>summary small.h{color:var(--bad)}
 .drug .dose{background:#fff;border:2px solid var(--or);border-radius:12px;padding:10px 12px;margin-bottom:8px}.drug .dose b{display:block;color:var(--mute);font-size:15px;font-weight:600}.drug .dose span{font-weight:800}
 .drug h4{margin:10px 0 2px;font-size:17px}.drug ul{padding-inline-start:20px}.drug .stop h4{margin:0 0 2px;color:var(--bad)}.drug .src{padding-bottom:6px}
@@ -86,8 +90,9 @@ details>summary{cursor:pointer;font-weight:800;font-size:18px;color:var(--or2);p
 <header><h1>פרוטוקול חובש</h1><div class="st" id="timer"></div></header>
 <main id="view"></main>
 </div>
-<div id="mBar" class="hidden"><span id="mBarT"></span><button id="mBarStop">עצירה</button></div>
-<script src="protocols.js"></script><script src="mda.js"></script><script src="drugs.js"></script><script src="metro.js"></script>
+<div id="dock"><div id="vBar" class="hidden"><span id="vTx" role="status"></span><div class="row"><button id="vPlay">עצירה</button><button id="vAgain">שוב</button><button id="vNext">הבא</button><button id="vClose">סגירה</button></div></div>
+<div id="mBar" class="hidden"><span id="mBarT"></span><button id="mBarStop">עצירה</button></div></div>
+<script src="protocols.js"></script><script src="mda.js"></script><script src="drugs.js"></script><script src="metro.js"></script><script src="lang.js"></script><script src="voice.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

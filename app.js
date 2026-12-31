@@ -12,6 +12,7 @@ const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth
 const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
 const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC={
+ say:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
  bell:S('<path d="M8.5 3h7l4 18h-15z"/><path d="M12 16 18 6M6 16h12"/>'),
  pill:S('<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9 9 6 6"/>'),
  mic:S('<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>'),
@@ -113,17 +114,19 @@ const CASES=['כאב בחזה','קוצר נשימה','איבוד הכרה','פר
 const CONN='(?:\\s|,|:|-|–|=|שלו|שלה|של|הוא|היא|עכשיו|כרגע|בערך|היה|הייתה|יש לו|יש לה|עומד על|עומדת על|לדקה|בדקה|בדם|דם|אחוז)*?';
 const LIM={hr:[20,300],spo2:[30,100],rr:[2,99],glu:[10,900],gcs:[3,15]};
 function pick(t,words,k){
-  const m=t.match(new RegExp('(?:'+words+')'+CONN+'\\s*(\\d{1,3})(?![\\d/])'));
-  if(!m)return null;const n=+m[1];return n>=LIM[k][0]&&n<=LIM[k][1]?n:null;
+  const m=[...t.matchAll(new RegExp('(?:'+words+')'+CONN+'\\s*(\\d{1,3})(?![\\d/])','g'))].map(x=>+x[1]).filter(n=>n>=LIM[k][0]&&n<=LIM[k][1]);
+  return m.length?m[m.length-1]:null;
 }
 function parseVitals(t){
+  t=LANG.norm(t);
   const o={hr:pick(t,'דופק','hr'),spo2:pick(t,'סטורציה|סטורציית|סאטורציה|ריווי חמצן|רוויון|רוויה','spo2'),
     rr:pick(t,'קצב נשימה|קצב נשימות|נשימות','rr')??(m=>m?+m[1]:null)(t.match(/(?:^|[^\d])(\d{1,2})\s+נשימות/)),glu:pick(t,'סוכר|גלוקוז','glu'),gcs:pick(t,'GCS|gcs|גלזגו|גלאזגו|ג\'י סי אס','gcs')};
-  const b=t.match(new RegExp('(?:לחץ דם|לחץ|ל"ד|ל״ד)'+CONN+'\\s*(\\d{2,3})\\s*(?:על|/|\\\\)\\s*(\\d{2,3})'));
+  const b=[...t.matchAll(new RegExp('(?:לחץ דם|לחץ|ל"ד|ל״ד)'+CONN+'\\s*(\\d{2,3})\\s*(?:על|/|\\\\)\\s*(\\d{2,3})','g'))].pop();
   if(b&&+b[1]>=40&&+b[1]<=300&&+b[2]>=10&&+b[2]<+b[1]){o.sys=+b[1];o.dia=+b[2]}
   return o;
 }
 function parseWho(t){
+  t=LANG.norm(t);
   const o={};let m;
   if(/(?:בן|בת|גיל)\s+חצי שנה/.test(t)){o.age=6;o.ageUnit='m'}
   else if(/(?:בן|בת)\s+(?:שנה|שנתיים)/.test(t)){o.age=/שנתיים/.test(t)?2:1;o.ageUnit='y'}
@@ -147,22 +150,29 @@ const KW=[
  ['פציעה ודימום',['דימום','מדמם','מדממת','פצע','נפצע','נפצעה','חתך','דקירה','נדקר','ירי ','נורה','קטיעה']],
  ['נפילה',['נפל ','נפלה','נפילה','נפל,','נפל.','החליק','מעד']],
  ['כאב בחזה',['כאב בחזה','כאבים בחזה','כאבי חזה','לחץ בחזה','לוחץ בחזה','כואב לו בחזה','כואב לה בחזה','בחזה','התקף לב']],
- ['קוצר נשימה',['קוצר נשימה','קשיי נשימה','קושי בנשימה','קשה לו לנשום','קשה לה לנשום','אסטמה','אסתמה','צפצופים','מצוקה נשימתית']],
+ ['קוצר נשימה',['קוצר נשימה','לא נושם טוב','לא נושמת טוב','קושי לנשום','קשיי נשימה','קושי בנשימה','קשה לו לנשום','קשה לה לנשום','אסטמה','אסתמה','צפצופים','מצוקה נשימתית']],
  ['פגיעת חום',['מכת חום','התייבשות','התייבש','פגיעת חום','מכת שמש']],
  ['היפותרמיה',['היפותרמיה','קפא','קפוא','טבל בקור']],
- ['איבוד הכרה',['מחוסר הכרה','מחוסרת הכרה','איבד הכרה','איבדה הכרה','איבוד הכרה','התעלף','התעלפה','עילפון','לא מגיב','לא מגיבה','מעורפל','ירידה בהכרה','ירידה במצב ההכרה']],
+ ['איבוד הכרה',['מחוסר הכרה','מחוסרת הכרה','איבד הכרה','איבדה הכרה','איבוד הכרה','התעלף','התעלפה','עילפון','לא מגיב','לא מגיבה','ללא הכרה','חסר הכרה','חסרת הכרה','לא בהכרה','איבד את ההכרה','איבדה את ההכרה','מעורפל','ירידה בהכרה','ירידה במצב ההכרה']],
  ['סוכרת',['היפוגליקמיה','סוכרת','סוכר נמוך','סוכר גבוה','אינסולין']],
  ['מצב נפשי',['אובדני','התקף פסיכוטי','פסיכוטי','התקף חרדה','להתאבד','מצב נפשי','הזיות']]];
-function detect(t){
-  t=' '+t+' ';
-  for(const [c,ws,neg] of KW)for(const w of ws){
-    let i=-1;
-    while((i=t.indexOf(w,i+1))>=0){
-      if(!/(?:^|[^א-ת])[ובהלמשכ]{0,2}$/.test(t.slice(Math.max(0,i-3),i)))continue;
-      if(neg||!/(?:^|\s)(?:אין|בלי|ללא|לא|שולל|שוללת|בלא)(?:\s+(?:לו|לה|לי|היה|היו|הייתה|סימני|סימן|כאב|כאבים|כאבי|לחץ))*\s+(?:ב|ל|ה|מ)?$/.test(t.slice(Math.max(0,i-22),i)))return c;
+const DIS=['אלרגי','אסטמה','סוכרת','אירוע מוחי','שבץ','התקף לב','אפילפסיה','אינסולין'];
+function detect(raw){
+  const t=' '+LANG.norm(raw)+' ';
+  const go=strict=>{
+    for(const [c,ws,neg] of KW)for(const w of ws){
+      let i=-1;
+      while((i=t.indexOf(w,i+1))>=0){
+        if(!LANG.edge(t,i))continue;
+        if(neg){if(/^\s+(?:טוב|כמו|רגיל|סדיר|נורמלי|היטב)/.test(t.slice(i+w.length)))continue;return c}
+        if(LANG.state(t,i,w)==='no')continue;
+        if(strict&&DIS.includes(w)&&(w==='אלרגי'?!/תגובה\s+$/.test(t.slice(0,i))&&!/אכל|אכלה|נעקץ|נעקצה|פריחה|נפיחות/.test(t):LANG.past(t,i,w)))continue;
+        return c;
+      }
     }
-  }
-  return '';
+    return '';
+  };
+  return go(true)||go(false);
 }
 
 /* ---- מצב ---- */
@@ -176,7 +186,7 @@ function draft(){if(cur)localStorage.setItem(KEY+':draft',JSON.stringify({cur,st
 function draftClear(){localStorage.removeItem(KEY+':draft')}
 function store(){const a=load(),i=a.findIndex(x=>x.id===cur.id);if(i<0)a.unshift(cur);else a[i]=cur;save(a)}
 function dropPhotos(){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[]}
-function show(name,html){here=name;stopMic();view.innerHTML=html;scrollTo(0,0);status()}
+function show(name,html){here=name;stopMic();VOICE.stop();view.innerHTML=html;scrollTo(0,0);status()}
 const back=(tx)=>`<button class="back" id="bk">${IC.back} ${tx}</button>`;
 
 /* ---- בית ---- */
@@ -209,27 +219,51 @@ function home(){
 let rec=null, live=false, base='';
 function stopMic(){if(live){live=false;try{rec.stop()}catch{}}}
 function micUi(tx){const m=$('#mic');if(!m)return;m.classList.toggle('live',live);m.setAttribute('aria-label',live?'עצירת ההקלטה':'התחלת הקלטה');if(tx)$('#status').textContent=tx}
+const KWALL=KW.flatMap(k=>k[1]);
+/* מכל האפשרויות שהזיהוי מציע בוחרים את ההגיונית ביותר רפואית. מספר ששמענו בשתי דרכים מסומן לבדיקה */
+function choose(r){
+  const A=[...r].map((x,i)=>{const t=LANG.norm(x.transcript),p=parseVitals(t);
+    return {t,p,s:-i*1.2+(x.confidence||0)+Object.values(p).filter(z=>z!=null).length*1.5+KWALL.filter(w=>t.includes(w)).length*.8}});
+  const b=A.reduce((m,x)=>x.s>m.s?x:m),v=cur.vitals[cur.vitals.length-1];v.doubt=v.doubt||{};
+  for(const k of ['hr','spo2','rr','glu','gcs','sys','dia']){const o=A.find(x=>x.p[k]!=null&&b.p[k]!=null&&x.p[k]!==b.p[k]);if(o)v.doubt[k]={v:b.p[k],a:o.p[k]};else if(b.p[k]!=null)delete v.doubt[k]}
+  return b.t.trim();
+}
+const doubt=(v,k)=>{const f=x=>{const d=v.doubt&&v.doubt[x];return d&&!(v.man&&v.man[k])&&d.v===v[x]?d.a:null};
+  if(k!=='bp')return f(k);const s=f('sys'),d=f('dia');return s==null&&d==null?null:(s??v.sys)+'/'+(d??v.dia)};
+const DONE=/[\s,.]*(?:סיימתי|איך לטפל|איך מטפלים|מה הטיפול)[\s?.]*$/;
+let ended=null;
 function micToggle(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;VOICE.stop();
   if(!SR){micUi('אין כאן זיהוי דיבור. אפשר ללחוץ על המיקרופון שבמקלדת, או להקליד.');$('#story').focus();return}
-  if(live){stopMic();micUi('ההקלטה נעצרה');return}
-  live=true;base=cur.note?cur.note.trim()+' ':'';let err='';
+  if(live){stopMic();micUi('רגע, מסיים לכתוב');return}
+  if(METRO.on)METRO.stop();
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
+  live=true;base=cur.note?cur.note.trim()+' ':'';let err='';const mine=cur;
   const run=()=>{
-    rec=new SR();rec.lang='he-IL';rec.continuous=false;rec.interimResults=true;let fin='';
+    const me=rec=new SR();rec.lang='he-IL';rec.continuous=!/Android/i.test(navigator.userAgent);rec.interimResults=true;rec.maxAlternatives=5;
     rec.onresult=e=>{
-      fin='';let tmp='';for(const r of e.results)r.isFinal?fin+=r[0].transcript+' ':tmp+=r[0].transcript;
-      const s=$('#story');if(!s)return;s.value=base+fin+tmp;storyIn();
+      if(cur!==mine||!$('#story'))return;
+      let fin='',tmp='';for(const r of e.results)r.isFinal?fin+=choose(r)+' ':tmp+=r[0].transcript;
+      let tx=(base+fin+LANG.norm(tmp)).replace(/ {2,}/g,' ');const go=!tmp&&DONE.test(tx);if(go)tx=tx.replace(DONE,'');
+      $('#story').value=tx;storyIn();
+      if(go){live=false;try{me.stop()}catch{}toGuide()}
     };
     rec.onerror=e=>{err=e.error};
     rec.onend=()=>{
-      if($('#story'))base=$('#story').value.trim()?$('#story').value.trim()+' ':'';
+      if(me!==rec)return;
+      if(cur===mine&&$('#story'))base=$('#story').value.trim()?$('#story').value.trim()+' ':'';
       if(live&&(!err||err==='no-speech')){err='';try{run();return}catch{}}
-      const m={'not-allowed':'אין אישור למיקרופון. מאשרים בהגדרות הדפדפן, או מקלידים.','network':'זיהוי דיבור צריך אינטרנט. אפשר להקליד.','service-not-allowed':'זיהוי הדיבור כבוי בטלפון. אפשר להקליד או להשתמש במיקרופון שבמקלדת.'}[err];
-      live=false;micUi(m||'ההקלטה נעצרה');
+      const m={'not-allowed':'אין אישור למיקרופון. מאשרים בהגדרות הדפדפן, או מקלידים.','network':'זיהוי דיבור צריך אינטרנט. אפשר להקליד.','service-not-allowed':'זיהוי הדיבור כבוי בטלפון. אפשר להקליד או להשתמש במיקרופון שבמקלדת.','audio-capture':'לא נמצא מיקרופון. אפשר להקליד.'}[err];
+      live=false;micUi(m||'ההקלטה נעצרה. לעבור על האנמנזה למטה');if(ended){ended();ended=null}
     };
     rec.start();
   };
-  try{run();micUi('מקשיב. לחיצה נוספת עוצרת')}catch{live=false;micUi('ההקלטה לא התחילה. אפשר להקליד.')}
+  try{run();micUi('מקשיב. בסוף אומרים "סיימתי", או לוחצים שוב')}catch{live=false;micUi('ההקלטה לא התחילה. אפשר להקליד.')}
+}
+/* אם עוד מקליטים: מחכים למילים האחרונות, ואז עוברים */
+async function toGuide(){
+  if(live){const w=new Promise(r=>{ended=r;setTimeout(r,1200)});stopMic();await w}
+  if(!cur||!$('#story'))return;store();guide(true);
 }
 function storyIn(){
   cur.note=$('#story').value;
@@ -243,18 +277,28 @@ function storyIn(){
   if(!cur.manCat)cur.cat=detect(cur.note);
   draft();paint(true);
 }
+const anamOf=e=>LANG.anam(e,{years:years(e),age:e.age==null?'':ageTxt(e)});
+const vitTxt=v=>VIT.filter(x=>x[2](v)!=null).map(x=>x[1].replace(' %','').replace(' לדקה','')+' '+x[2](v)+(x[0]==='spo2'?'%':'')).join(', ');
+function anamHtml(e,live){
+  const a=anamOf(e),v=e.vitals[e.vitals.length-1],vt=live?vitTxt(v):'';
+  const miss=live?[...a.miss,...VIT.slice(0,4).filter(x=>x[2](v)==null).map(x=>x[1].replace(' %','').replace(' לדקה',''))]:[];
+  return `<h3>אנמנזה</h3>`+(a.rows.length||vt?a.rows.concat(vt?[['מדדים',vt]]:[]).map(r=>`<div class="sr"><b>${r[0]}</b><span>${esc(r[1])}</span></div>`).join(''):'<p class="small">נכתבת לבד תוך כדי שמדברים.</p>')
+    +(miss.length&&(a.rows.length||vt)?`<p class="small miss">עוד לא נאמר: ${miss.join(', ')}</p>`:'');
+}
 function paint(all){
   const v=cur.vitals[cur.vitals.length-1];
   VIT.forEach(([k,,g,f])=>{
     const box=$('#v-'+k),inp=box.querySelector('input'),fl=f(v,cur);
     if(all&&document.activeElement!==inp)inp.value=g(v)??'';
-    box.className='vital '+(fl&&fl.lv!=='ok'?fl.lv:(v.auto&&v.auto[k]?'auto':''));
-    box.querySelector('em').textContent=fl&&fl.lv!=='ok'?fl.tx:'';
+    const db=doubt(v,k);
+    box.className='vital '+(db!=null?'ask':fl&&fl.lv!=='ok'?fl.lv:(v.auto&&v.auto[k]?'auto':''));
+    box.querySelector('em').textContent=(db!=null?'לבדוק! נשמע גם '+db+'. ':'')+(fl&&fl.lv!=='ok'?fl.tx:'');
   });
   if(document.activeElement!==$('#age'))$('#age').value=cur.age??'';
   $$('#unit button').forEach(b=>{const on=b.dataset.u===cur.ageUnit;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $$('#sex button').forEach(b=>{const on=b.dataset.s===cur.sex;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   $$('#cases button').forEach(b=>{const on=b.dataset.c===cur.cat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('#anam').innerHTML=anamHtml(cur,true);
   $('#catT').textContent=cur.cat?(cur.manCat?'':'זוהה מהסיפור. אפשר לשנות בלחיצה.'):'עוד לא זוהה. אפשר לבחור.';
 }
 function event(){
@@ -264,7 +308,8 @@ function event(){
     <button class="mic" id="mic" aria-label="התחלת הקלטה">${IC.mic}</button>
     <p class="status" id="status" role="status">לוחצים ומדברים: מה קרה, בן כמה, מה המדדים</p>
     <textarea id="story" aria-label="הסיפור" placeholder="לדוגמה: גבר בן 62, כאב בחזה, דופק 118, לחץ דם 95 על 60, סטורציה 92">${esc(cur.note)}</textarea>
-    <p class="small">בלי שמות ובלי תעודת זהות. זיהוי הדיבור נעשה דרך הדפדפן וצריך אינטרנט.</p>
+    <p class="small">אפשר לתקן בדיבור: "דופק 108" מחליף את המספר הקודם. בלי שמות ובלי תעודת זהות. זיהוי הדיבור נעשה דרך הדפדפן וצריך אינטרנט.</p>
+    <div class="card" id="anam"></div>
     <div class="card"><h3>מדדים</h3><p class="small">נקלטים מהדיבור. לבדוק שהם נכונים.</p>
       <div class="vitals">${VIT.map(([k,l,g])=>`<label class="vital" id="v-${k}"><span>${l}</span><input data-k="${k}" ${k==='bp'?'inputmode="text" placeholder="120/80" dir="ltr" style="text-align:right"':'inputmode="numeric" maxlength="3" placeholder="—"'} value="${esc(g(v)??'')}" autocomplete="off"><em></em></label>`).join('')}</div>
       <div class="who"><label class="vital"><span>גיל</span><input id="age" inputmode="numeric" maxlength="3" placeholder="—" value="${cur.age??''}"></label>
@@ -289,13 +334,14 @@ function event(){
     else{i.value=i.value.replace(/\D/g,'');v[k]=i.value===''?null:+i.value}
     draft();paint();
   });
+  $$('.vital input[data-k]').forEach(i=>i.onblur=()=>{if(!v.doubt)return;(i.dataset.k==='bp'?['sys','dia']:[i.dataset.k]).forEach(k=>delete v.doubt[k]);draft();if($('#anam'))paint()});
   $('#age').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');cur.age=e.target.value===''?null:+e.target.value;cur.manAge=true;draft();paint()};
   $$('#unit button').forEach(b=>b.onclick=()=>{cur.ageUnit=b.dataset.u;cur.manAge=true;draft();paint()});
   $$('#sex button').forEach(b=>b.onclick=()=>{cur.sex=cur.sex===b.dataset.s?'':b.dataset.s;cur.manSex=true;draft();paint()});
   $$('#cases button').forEach(b=>b.onclick=()=>{cur.cat=cur.cat===b.dataset.c?'':b.dataset.c;cur.manCat=true;draft();paint()});
   $('#cam').onclick=()=>$('#file').click();
   $('#file').onchange=e=>{[...e.target.files].forEach(f=>photos.push({f,url:URL.createObjectURL(f)}));e.target.value='';drawPhotos()};
-  $('#guide').onclick=()=>{store();guide()};
+  $('#guide').onclick=toGuide;
 }
 function drawPhotos(){
   const p=$('#ph');if(!p)return;
@@ -305,7 +351,7 @@ function drawPhotos(){
 
 /* ---- הנחיה ---- */
 function mdaHtml(k){
-  return (window.MDA[k]||[]).map(m=>`<div class="card guide"><h3>${esc(m.t||'מה עושים')}</h3>
+  return (window.MDA[k]||[]).map(m=>`<div class="card guide mda"><h3>${esc(m.t||'מה עושים')}</h3>
     <ol>${m.s.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol>
     ${m.n?`<div class="stop">${esc(m.n)}</div>`:''}
     ${m.p?`<a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${m.p}">אוגדן מד"א לחובשים, 2016, עמוד ${m.p}</a>`:''}
@@ -320,20 +366,49 @@ function guideHtml(cat,kid){
 const askHtml=k=>{const g=GUIDE[k];return g&&g.a.length?`<div class="card guide"><h3>מה לשאול</h3><ul class="ask">${g.a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''};
 const isKid=e=>{const y=years(e);return e.cat==='החייאה'&&y!=null&&y<13};
 function alertHtml(e){
-  const v=[...e.vitals].reverse().find(measured);if(!v)return '';
-  const f=flags(v,e);if(!f.length)return '';
-  return `<div class="alert ${f.some(x=>x.lv==='bad')?'':'w'}" role="alert">שים לב:${f.map(x=>`<div>• ${esc(x.tx)}</div>`).join('')}</div>`;
+  const v=[...e.vitals].reverse().find(measured),f=v?flags(v,e):[],w=LANG.warns(e,years(e)),d=v?VIT.map(x=>[x[1].replace(' %',''),doubt(v,x[0])]).filter(x=>x[1]!=null):[];
+  return (w.length?`<div class="alert" id="warn" role="alert">${w.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:'')
+    +(d.length?`<div class="alert w" id="dbt">לבדוק מספרים:${d.map(x=>`<div>${esc(x[0])}: נשמע גם ${esc(x[1])}</div>`).join('')}</div>`:'')
+    +(f.length?`<div class="alert ${f.some(x=>x.lv==='bad')?'':'w'}" id="flg">שים לב:${f.map(x=>`<div>• ${esc(x.tx)}</div>`).join('')}</div>`:'');
 }
-function guide(){
+/* מה מקריאים: מה נקלט, אזהרות, ואז הטיפול שלב אחרי שלב */
+function speech(e){
+  const L=[],q=$('#view'),card=q.querySelector('.mda');
+  /* בהחייאה ובחנק אין זמן: ישר לטיפול */
+  if(e&&!['החייאה','חנק'].includes(e.cat)){
+    const a=anamOf(e),v=[...e.vitals].reverse().find(measured),g=n=>(a.rows.find(r=>r[0]===n)||[])[1];
+    const t=[g('מטופל'),g('המקרה'),g('אלרגיות')&&g('אלרגיות')!=='נשללו'&&'אלרגיה: '+g('אלרגיות'),v&&vitTxt(v)].filter(Boolean);
+    if(t.length)L.push({text:'קלטתי: '+t.join('. ')+'.',label:'מה נקלט',el:null});
+    const d=q.querySelector('#dbt'),w=q.querySelector('#warn'),f=q.querySelector('#flg');
+    if(d)L.push({text:d.innerText.replace(/\n/g,'. '),label:'לבדוק',el:d});
+    if(w)L.push({text:'אזהרה. '+w.innerText.replace(/\n/g,'. '),label:'אזהרה',el:w});
+    if(f)L.push({text:f.innerText.replace(/[•]/g,'').replace(/\n/g,'. '),label:'מדדים חריגים',el:f});
+  }
+  if(card){
+    const li=[...card.querySelectorAll('ol li')];
+    li.forEach((x,i)=>L.push({text:(i?'':'הטיפול. ')+'שלב '+(i+1)+'. '+x.innerText,label:'שלב '+(i+1)+' מתוך '+li.length,el:x,gap:1100}));
+    const s=card.querySelector('.stop');if(s)L.push({text:'חשוב. '+s.innerText,label:'חשוב',el:s});
+    if(q.querySelectorAll('.mda').length>1)L.push({text:'יש עוד הנחיות בהמשך המסך.',label:'סיום'});
+  }
+  return L;
+}
+const sayBtn=()=>`<button class="btn acc" id="say" style="flex:none">${IC.say} הקראת הטיפול בקול</button>`;
+function guide(speak){
+  speak=speak===true;
   const e=cur,kid=isKid(e);
   show('guide',`${back('חזרה לאירוע')}
     <h2>${e.cat&&e.cat!=='אחר'?esc(kid?'החייאת ילד או תינוק':e.cat):'גישה כללית'}</h2>
     ${e.cat?'':'<p class="sub">לא נבחר סוג מקרה, ולכן זו ההנחיה הכללית.</p>'}
+    ${sayBtn()}<label class="chk"><input type="checkbox" id="auto" ${VOICE.auto?'checked':''}> להקריא לבד אחרי האנמנזה</label>
     ${alertHtml(e)}${e.cat==='החייאה'?METRO.html():''}${guideHtml(e.cat||'אחר',kid)}${drugsFor(e.cat)}${askHtml(kid?'החייאה-ילד':e.cat)}
     <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
       <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div></div>
     <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>`);
   draft();if(e.cat==='החייאה')METRO.bind();
+  LANG.warns(e,years(e)).forEach(w=>{const n=['אספירין','ניטרטים'].find(x=>w.startsWith('לא נותנים '+x));if(!n)return;
+    $$('.mda ol li>span').forEach(x=>{if(x.textContent.includes(n)){const b=document.createElement('b');b.className='no';b.textContent=' אצל המטופל הזה: '+w+'.';x.appendChild(b)}})});
+  $('#say').onclick=()=>VOICE.start(speech(e));$('#auto').onchange=x=>{VOICE.setAuto(x.target.checked);if(!x.target.checked)VOICE.stop()};
+  if(speak&&VOICE.auto)VOICE.start(speech(e));
   $('#bk').onclick=event;$('#wa').onclick=()=>share(e);$('#more').onclick=()=>more(e);$('#sum').onclick=()=>summary();
 }
 function more(e){
@@ -345,7 +420,8 @@ function more(e){
 function ageTxt(e){if(e.age==null)return 'גיל לא ידוע';const p=e.sex==='נ'?'בת ':'בן ';return e.ageUnit==='m'?p+e.age+' חודשים':p+e.age}
 function shareText(e){
   const L=['*סיכום אירוע* · '+fmtDate(e.t)+' '+fmtTime(e.t),ageTxt(e)+(e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''),'המקרה: '+(e.cat||'לא צוין')];
-  if(e.note&&e.note.trim())L.push('הסיפור: '+e.note.trim());
+  anamOf(e).rows.filter(r=>r[0]!=='מטופל').forEach(r=>{if(r[0]!=='המקרה')L.push(r[0]+': '+r[1]);else if(r[1]!==e.cat)L[2]='המקרה: '+r[1]});
+  if(e.note&&e.note.trim())L.push('מה שנאמר: '+e.note.trim());
   e.vitals.forEach((v,i)=>{
     const p=VIT.filter(x=>x[2](v)!=null).map(x=>x[1].replace(' %','')+' '+x[2](v)+(x[0]==='spo2'?'%':''));
     L.push('',(e.vitals.length>1?'מדידה '+(i+1)+' ':'מדדים ')+'('+fmtTime(v.t)+'): '+(p.join(' · ')||'לא נמדדו'));
@@ -364,7 +440,8 @@ function summary(fromHistory){
     <div class="card"><div class="sr"><b>תאריך</b><span>${fmtDate(e.t)} ${fmtTime(e.t)}</span></div>
       <div class="sr"><b>מטופל</b><span>${ageTxt(e)}${e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''}</span></div>
       <div class="sr"><b>המקרה</b><span>${esc(e.cat||'לא צוין')}</span></div>
-      ${e.note?`<div class="sr" style="display:block"><b>הסיפור</b><br>${esc(e.note)}</div>`:''}</div>
+      ${e.note?`<div class="sr" style="display:block"><b>מה שנאמר</b><br>${esc(e.note)}</div>`:''}</div>
+    ${anamOf(e).rows.length>2?`<div class="card">${anamHtml(e)}</div>`:''}
     ${e.vitals.map((v,i)=>`<div class="card"><h3>${e.vitals.length>1?'מדידה '+(i+1):'מדדים'} · ${fmtTime(v.t)}</h3>
       ${VIT.filter(x=>x[2](v)!=null).map(x=>{const f=x[3](v,e);return `<div class="sr"><b>${x[1]}</b><span class="${f?f.lv:''}">${x[2](v)}${f&&f.lv!=='ok'?' · '+esc(f.tx):''}</span></div>`}).join('')||'<p class="small">לא נמדדו</p>'}</div>`).join('')}
     <button class="big" id="wa">${IC.wa} שליחה בוואטסאפ</button>
@@ -389,7 +466,7 @@ function protocols(){
   const draw=()=>{const q=$('#q').value.trim();
     const L=names.filter(k=>!q||(nm(k)+JSON.stringify(window.MDA[k]||'')+JSON.stringify((GUIDE[k]||{}).s||'')).includes(q));
     $('#pl').innerHTML=L.map(k=>`<button class="it" data-k="${esc(k)}"><span class="t"><b>${esc(nm(k))}</b>${(window.MDA[k]||[]).length>1?`<span>${esc(MDA[k].map(m=>m.t).filter(Boolean).join(' · '))}</span>`:''}</span>${IC.next}</button>`).join('')||'<div class="empty">לא נמצא</div>';
-    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${k.startsWith('החייאה')?METRO.html():''}${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${drugsFor(k)}${askHtml(k)}`);if(k.startsWith('החייאה'))METRO.bind();$('#bk').onclick=protocols})};
+    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${sayBtn()}${k.startsWith('החייאה')?METRO.html():''}${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${drugsFor(k)}${askHtml(k)}`);if(k.startsWith('החייאה'))METRO.bind();$('#say').onclick=()=>VOICE.start(speech());$('#bk').onclick=protocols})};
   $('#q').oninput=draw;draw();
 }
 
@@ -471,6 +548,7 @@ function removeEvent(id){
 }
 
 /* ---- התחלה: המשך אירוע פתוח ---- */
+if(location.hostname==='localhost')window.__t={parseVitals,parseWho,detect,shareText,speech};
 let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':draft'))}catch{}
 if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;d.here==='guide'?guide():d.here==='summary'?summary():event()}else home();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
