@@ -12,6 +12,7 @@ const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth
 const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
 const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC={
+ mute:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5M22 9.5l-5 5"/>'),
  say:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
  bell:S('<path d="M8.5 3h7l4 18h-15z"/><path d="M12 16 18 6M6 16h12"/>'),
  pill:S('<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9 9 6 6"/>'),
@@ -395,14 +396,21 @@ function speech(e){
   }
   return L;
 }
-const sayBtn=()=>`<button class="btn acc" id="say" style="flex:none">${IC.say} הקראת הטיפול בקול</button>`;
+const sayBtn=()=>`<div class="snd"><div class="seg" id="snd" role="group" aria-label="השמעת הטיפול"><button data-v="1">${IC.say} להשמיע</button><button data-v="0">${IC.mute} לא להשמיע</button></div>
+  <button class="btn acc" id="say" style="width:100%">${IC.say} הקראת הטיפול מההתחלה</button></div>`;
+/* הבחירה נשמרת בטלפון, ותקפה לכל אירוע עד שמשנים */
+function sayBind(list){
+  const ui=()=>{$$('#snd button').forEach(b=>{const on=VOICE.auto===(b.dataset.v==='1');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#say').classList.toggle('hidden',!VOICE.auto)};
+  $$('#snd button').forEach(b=>b.onclick=()=>{const on=b.dataset.v==='1',was=VOICE.auto;VOICE.setAuto(on);ui();if(!on)VOICE.stop();else if(!was||VOICE.state==='off')VOICE.start(list())});
+  $('#say').onclick=()=>VOICE.start(list());ui();
+}
 function guide(speak){
   speak=speak===true;
   const e=cur,kid=isKid(e);
   show('guide',`${back('חזרה לאירוע')}
     <h2>${e.cat&&e.cat!=='אחר'?esc(kid?'החייאת ילד או תינוק':e.cat):'גישה כללית'}</h2>
     ${e.cat?'':'<p class="sub">לא נבחר סוג מקרה, ולכן זו ההנחיה הכללית.</p>'}
-    ${sayBtn()}<label class="chk"><input type="checkbox" id="auto" ${VOICE.auto?'checked':''}> להקריא לבד אחרי האנמנזה</label>
+    ${sayBtn()}
     ${alertHtml(e)}${e.cat==='החייאה'?METRO.html():''}${guideHtml(e.cat||'אחר',kid)}${drugsFor(e.cat)}${askHtml(kid?'החייאה-ילד':e.cat)}
     <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
       <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div></div>
@@ -410,7 +418,7 @@ function guide(speak){
   store();draft();if(e.cat==='החייאה')METRO.bind();
   LANG.warns(e,years(e)).forEach(w=>{const n=['אספירין','ניטרטים'].find(x=>w.startsWith('לא נותנים '+x));if(!n)return;
     $$('.mda ol li>span').forEach(x=>{if(x.textContent.includes(n)){const b=document.createElement('b');b.className='no';b.textContent=' אצל המטופל הזה: '+w+'.';x.appendChild(b)}})});
-  $('#say').onclick=()=>VOICE.start(speech(e));$('#auto').onchange=x=>{VOICE.setAuto(x.target.checked);if(!x.target.checked)VOICE.stop()};
+  sayBind(()=>speech(e));
   if(speak&&VOICE.auto)VOICE.start(speech(e));
   $('#bk').onclick=event;$('#wa').onclick=()=>share(e);$('#more').onclick=()=>more(e);$('#sum').onclick=()=>summary();
 }
@@ -478,7 +486,7 @@ function protocols(){
   const draw=()=>{const q=$('#q').value.trim();
     const L=names.filter(k=>!q||(nm(k)+JSON.stringify(window.MDA[k]||'')+JSON.stringify((GUIDE[k]||{}).s||'')).includes(q));
     $('#pl').innerHTML=L.map(k=>`<button class="it" data-k="${esc(k)}"><span class="t"><b>${esc(nm(k))}</b>${(window.MDA[k]||[]).length>1?`<span>${esc(MDA[k].map(m=>m.t).filter(Boolean).join(' · '))}</span>`:''}</span>${IC.next}</button>`).join('')||'<div class="empty">לא נמצא</div>';
-    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${sayBtn()}${k.startsWith('החייאה')?METRO.html():''}${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${drugsFor(k)}${askHtml(k)}`);if(k.startsWith('החייאה'))METRO.bind();$('#say').onclick=()=>VOICE.start(speech());$('#bk').onclick=protocols})};
+    $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${sayBtn()}${k.startsWith('החייאה')?METRO.html():''}${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${drugsFor(k)}${askHtml(k)}`);if(k.startsWith('החייאה'))METRO.bind();sayBind(()=>speech());$('#bk').onclick=protocols})};
   $('#q').oninput=draw;draw();
 }
 
