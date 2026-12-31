@@ -12,6 +12,7 @@ const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth
 const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
 const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC={
+ next2:S('<path d="m5 12.5 4.5 4.5L19 7.5"/>',3),
  mute:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5M22 9.5l-5 5"/>'),
  say:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
  bell:S('<path d="M8.5 3h7l4 18h-15z"/><path d="M12 16 18 6M6 16h12"/>'),
@@ -212,11 +213,36 @@ function home(){
     <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
     <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן פרוטוקולים לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
-  const start=()=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};event()};
-  $('#go').onclick=start;$('#bye').onclick=bye;
-  $('#t1').onclick=()=>{start();micToggle()};
-  $('#t2').onclick=()=>{start();$('#file').click()};
+  const start=then=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};safety(then)};
+  $('#go').onclick=()=>start();$('#bye').onclick=bye;
+  $('#t1').onclick=()=>start(micToggle);
+  $('#t2').onclick=()=>start(()=>$('#file').click());
   $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#hist').onclick=history;$('#lib').onclick=library;
+}
+
+/* ---- לפני האירוע: בטיחות, ואז משטרה וכבאות. בסוף: חוסן ---- */
+const SVC={police:['משטרה','100','כחולים'],fire:['כבאות','102','כבאות'],hosen:['חוסן','1221','חוסן']};
+const callsTx=e=>(e.calls||[]).filter(c=>SVC[c.k]).map(c=>SVC[c.k][0]+' '+fmtTime(c.t)).join(', ');
+const dial=(k,tx,cls='')=>`<a class="btn ${cls}" data-dial="${k}" href="tel:${SVC[k][1]}">${IC.phone}<span>${tx}<small data-done="${k}"></small></span></a>`;
+/* רושמים שנלחץ חיוג. אם השיחה נענתה או לא, הטלפון לא מספר לנו */
+function dialBind(e,save){
+  const ui=()=>$$('[data-done]').forEach(x=>{const c=(e.calls||[]).filter(c=>c.k===x.dataset.done).pop();x.textContent=c?'נלחץ חיוג ב־'+fmtTime(c.t):''});
+  $$('[data-dial]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.dial,a=e.calls=e.calls||[],l=a.filter(c=>c.k===k).pop();if((!l||Date.now()-l.t>6e4)&&a.length<20)a.push({k,t:Date.now()});save();ui()}));ui();
+}
+function safety(then){
+  show('safety',`${back('ביטול האירוע')}<h2>קודם כל, הבטיחות שלך</h2>
+    <div class="card guide"><ol>${['עוצרים רגע ומסתכלים: תנועה, חשמל, אש, עשן או גז, קריסה, אלימות או נשק','חונים במקום בטוח, עם אורות מהבהבים','אפוד זוהר וכפפות. מסכה ומשקפיים אם יש דם, הפרשות או שיעול','הזירה לא בטוחה? לא נכנסים. מתרחקים וקוראים לעזרה'].map(x=>`<li><span>${x}</span></li>`).join('')}</ol></div>
+    <button class="big" id="safe">${IC.next2} בטוח, ממשיכים</button>
+    <button class="btn" id="unsafe" style="flex:none">לא בטוח, צריך עזרה</button>`);
+  draft();$('#bk').onclick=home;$('#safe').onclick=()=>services(then);$('#unsafe').onclick=()=>services(then,true);
+}
+function services(then,danger){
+  show('services',`${back('חזרה לבטיחות')}<h2>צריך כחולים או כבאות?</h2><p class="sub">לחיצה פותחת את החייגן עם המספר. אחרי השיחה חוזרים לכאן.</p>
+    ${danger?'<div class="alert">הזירה לא בטוחה: לא נכנסים עד שמישהו מוסמך מאשר.</div>':''}
+    ${dial('police','כחולים, משטרה 100','call')}<p class="small">אלימות, נשק, תאונת דרכים, חשד לפלילים או אדם שמסכן אחרים.</p>
+    ${dial('fire','כבאות והצלה 102','call')}<p class="small">אש, עשן, גז, חומר מסוכן, לכודים או דלת נעולה.</p>
+    <button class="big" id="cont">${IC.next2} המשך לאירוע</button>`);
+  draft();dialBind(cur,draft);$('#bk').onclick=()=>safety(then);$('#cont').onclick=()=>{event();if(then)then()};
 }
 
 /* ---- אירוע ---- */
@@ -413,12 +439,13 @@ function guide(speak){
     ${sayBtn()}
     ${alertHtml(e)}${e.cat==='החייאה'?METRO.html():''}${guideHtml(e.cat||'אחר',kid)}${drugsFor(e.cat)}${askHtml(kid?'החייאה-ילד':e.cat)}
     <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
-      <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div></div>
+      <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div>
+      <div class="row" style="margin-top:10px">${dial('police','משטרה 100')}${dial('fire','כבאות 102')}</div></div>
     <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>`);
   store();draft();if(e.cat==='החייאה')METRO.bind();
   LANG.warns(e,years(e)).forEach(w=>{const n=['אספירין','ניטרטים'].find(x=>w.startsWith('לא נותנים '+x));if(!n)return;
     $$('.mda ol li>span').forEach(x=>{if(x.textContent.includes(n)){const b=document.createElement('b');b.className='no';b.textContent=' אצל המטופל הזה: '+w+'.';x.appendChild(b)}})});
-  sayBind(()=>speech(e));
+  sayBind(()=>speech(e));dialBind(e,()=>{store();draft()});
   if(speak&&VOICE.auto)VOICE.start(speech(e));
   $('#bk').onclick=event;$('#wa').onclick=()=>share(e);$('#more').onclick=()=>more(e);$('#sum').onclick=()=>summary();
 }
@@ -432,6 +459,7 @@ function ageTxt(e){if(e.age==null)return 'גיל לא ידוע';const p=e.sex===
 function shareText(e){
   const L=['*סיכום אירוע* · '+fmtDate(e.t)+' '+fmtTime(e.t),ageTxt(e)+(e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''),'המקרה: '+(e.cat||'לא צוין')];
   anamOf(e).rows.filter(r=>r[0]!=='מטופל').forEach(r=>{if(r[0]!=='המקרה')L.push(r[0]+': '+r[1]);else if(r[1]!==e.cat)L[2]='המקרה: '+r[1]});
+  if(callsTx(e))L.push('נלחץ חיוג: '+callsTx(e));
   if(e.note&&e.note.trim())L.push('מה שנאמר: '+e.note.trim());
   e.vitals.forEach((v,i)=>{
     const p=VIT.filter(x=>x[2](v)!=null).map(x=>x[1].replace(' %','')+' '+x[2](v)+(x[0]==='spo2'?'%':''));
@@ -448,6 +476,7 @@ async function share(e){
 function evHtml(e){return `<div class="card"><div class="sr"><b>תאריך</b><span>${fmtDate(e.t)} ${fmtTime(e.t)}</span></div>
       <div class="sr"><b>מטופל</b><span>${ageTxt(e)}${e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''}</span></div>
       <div class="sr"><b>המקרה</b><span>${esc(e.cat||'לא צוין')}</span></div>
+      ${callsTx(e)?`<div class="sr"><b>נלחץ חיוג</b><span>${callsTx(e)}</span></div>`:''}
       ${e.note?`<div class="sr" style="display:block"><b>מה שנאמר</b><br>${esc(e.note)}</div>`:''}</div>
     ${anamOf(e).rows.length>2?`<div class="card">${anamHtml(e)}</div>`:''}
     ${e.vitals.map((v,i)=>`<div class="card"><h3>${e.vitals.length>1?'מדידה '+(i+1):'מדדים'} · ${fmtTime(v.t)}</h3>
@@ -455,6 +484,8 @@ function evHtml(e){return `<div class="card"><div class="sr"><b>תאריך</b><s
 function summary(fromHistory){
   const e=cur;if(!fromHistory)store();
   show('summary',`${back(fromHistory?'לכל האירועים':'חזרה להנחיה')}<h2>סיכום אירוע</h2>
+    ${fromHistory||e.noHosen?'':`<div class="card" id="hz"><h3>צריך חוסן?</h3><p class="small" style="margin:4px 0 12px">סיוע נפשי ראשוני למשפחה, לעדים או לצוות אחרי אירוע קשה. החיוג הוא למוקד 1221, ומבקשים את יחידת החוסן.</p>
+      <div class="row">${dial('hosen','כן, לחייג','acc')}<button class="btn" id="hzNo">לא צריך</button></div></div>`}
     ${e.rv?`<div class="alert w"><b>הערה מהמנהל</b><div style="white-space:pre-wrap">${esc(e.rv)}</div></div>`:''}
     ${evHtml(e)}
     <div class="card"><h3>ההנחיה התאימה למקרה?</h3><p class="small">המנהל רואה את התשובה, כדי לשפר.</p>
@@ -466,6 +497,7 @@ function summary(fromHistory){
     <p class="small">סימון המדדים לפי טווחים כלליים לגיל, לעזרה בלבד.</p>
     <button class="link" id="del">מחיקת האירוע</button>`);
   if(!fromHistory)draft();
+  dialBind(e,()=>{store();if(!fromHistory)draft()});if($('#hzNo'))$('#hzNo').onclick=()=>{e.noHosen=true;store();draft();$('#hz').remove()};
   $('#bk').onclick=fromHistory?history:guide;$('#g').onclick=guide;$('#more').onclick=()=>more(e);$('#done').onclick=home;
   $('#wa').onclick=()=>share(e);
   $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(e));$('#copy').textContent='הועתק'}catch{$('#copy').textContent='לא הצליח להעתיק'}};
@@ -564,8 +596,8 @@ function history(){
   $('#q').oninput=draw;draw();$('#csv').onclick=()=>exportCsv(found());$('#waL').onclick=()=>sendList(found());$('#bk').onclick=home;
 }
 function csvText(list=load(),who){
-  const rows=[['תאריך','שעה','גיל','מין','מקרה','הסיפור','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','נשימות','סוכר','GCS','חריגים','ההנחיה התאימה','מה לשפר','הערת מנהל',...(who?['חובש']:[])]];
-  list.forEach(e=>e.vitals.forEach((v,i)=>rows.push([fmtDate(e.t),fmtTime(v.t),ageTxt(e),e.sex,e.cat,e.note,i+1,v.hr,v.spo2,v.sys,v.dia,v.rr,v.glu,v.gcs,flags(v,e).map(f=>f.tx).join('; '),e.fb&&e.fb.ok!=null?(e.fb.ok?'כן':'לא'):'',e.fb&&e.fb.tx,e.rv,...(who?[who(e)]:[])])));
+  const rows=[['תאריך','שעה','גיל','מין','מקרה','הסיפור','מדידה','דופק','סטורציה','לחץ עליון','לחץ תחתון','נשימות','סוכר','GCS','חריגים','ההנחיה התאימה','מה לשפר','הערת מנהל','נלחץ חיוג',...(who?['חובש']:[])]];
+  list.forEach(e=>e.vitals.forEach((v,i)=>rows.push([fmtDate(e.t),fmtTime(v.t),ageTxt(e),e.sex,e.cat,e.note,i+1,v.hr,v.spo2,v.sys,v.dia,v.rr,v.glu,v.gcs,flags(v,e).map(f=>f.tx).join('; '),e.fb&&e.fb.ok!=null?(e.fb.ok?'כן':'לא'):'',e.fb&&e.fb.tx,e.rv,callsTx(e),...(who?[who(e)]:[])])));
   const cell=c=>{let s=String(c??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   return '\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
 }
@@ -629,7 +661,7 @@ function boot(fresh){
   KEY=CLOUD.key();
   if(fresh||localStorage.getItem(CLOUD.legacy))adopt();
   let d=null;try{d=JSON.parse(localStorage.getItem(KEY+':draft'))}catch{}
-  if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;d.here==='guide'?guide():d.here==='summary'?summary():event()}else home();
+  if(d&&d.cur&&Date.now()-d.cur.t<6*3600e3){cur=d.cur;d.here==='guide'?guide():d.here==='summary'?summary():d.here==='safety'?safety():d.here==='services'?services():event()}else home();
   CLOUD.onchange=()=>{ // לא מפריעים באמצע אירוע
     if(CLOUD.out&&['home','history'].includes(here)){login();return}
     if(here==='history'&&!$('#q').value){const s=$('#sync');if(s)s.textContent=syncTx();$('#q').oninput()}

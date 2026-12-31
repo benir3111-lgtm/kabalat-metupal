@@ -33,8 +33,9 @@ const num=x=>typeof x==='number'&&isFinite(x)?x:null, str=(x,n=6000)=>typeof x==
 api.norm=r=>{const d=r.data||{},t=num(r.t)||Date.now();
   const vs=(Array.isArray(d.vitals)?d.vitals:[]).slice(0,60).map(v=>{v=v||{};const o={t:num(v.t)||t};['hr','spo2','sys','dia','rr','glu','gcs'].forEach(k=>{if(num(v[k])!=null)o[k]=v[k]});return o});
   const e={id:str(r.id,40),t,age:num(d.age),ageUnit:d.ageUnit==='m'?'m':'y',sex:d.sex==='ז'||d.sex==='נ'?d.sex:'',cat:str(d.cat,60),note:str(d.note),vitals:vs.length?vs:[{t}],rv:str(r.rv,2000)};
+  if(Array.isArray(d.calls))e.calls=d.calls.slice(0,20).filter(c=>c&&num(c.t)&&['police','fire','hosen'].includes(c.k)).map(c=>({k:c.k,t:c.t}));
   if(d.fb)e.fb={ok:typeof d.fb.ok==='boolean'?d.fb.ok:null,tx:str(d.fb.tx,1000)};return e};
-const pack=e=>({age:e.age,ageUnit:e.ageUnit,sex:e.sex,cat:e.cat,note:e.note,fb:e.fb,vitals:e.vitals.map(v=>{const o={t:v.t};['hr','spo2','sys','dia','rr','glu','gcs'].forEach(k=>{if(v[k]!=null)o[k]=v[k]});return o})});
+const pack=e=>({age:e.age,ageUnit:e.ageUnit,sex:e.sex,cat:e.cat,note:e.note,fb:e.fb,calls:e.calls,vitals:e.vitals.map(v=>{const o={t:v.t};['hr','spo2','sys','dia','rr','glu','gcs'].forEach(k=>{if(v[k]!=null)o[k]=v[k]});return o})});
 async function flush(){
   if(!me||out)return;if(busy){again=true;return}
   busy=true;const who=me.id;
