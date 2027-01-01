@@ -20,6 +20,7 @@ async function call(act,p={},token=me&&me.token){
 const enter=j=>{me={id:j.id,name:j.name,role:j.role,token:j.token};out=false;put(ME,me)};
 api.call=call;
 api.login=async p=>{const j=await call('login',p,'');if(j.state==='ok')enter(j);return j};
+api.join=async p=>{const j=await call('join',p,'');if(j.state==='ok')enter(j);return j};
 api.setup=async p=>{const j=await call('setup',p,'');if(j.state==='ok')enter(j);return j};
 api.pending=()=>Object.keys(q()).length;
 api.mark=(id,op)=>{if(!me)return;const a=q();a[id]={op,v:Date.now()+Math.random()};put(qk(),a);flush()};

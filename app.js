@@ -681,28 +681,29 @@ const msg=j=>MSG[j.state]||MSG.err;
 const syncTx=()=>{const n=CLOUD.pending();return n?`${n===1?'אירוע אחד מחכה':n+' אירועים מחכים'} לעלות לענן. זה יקרה לבד כשתהיה קליטה.`:'הכל שמור בענן. אתה והמנהל רואים את האירועים.'};
 const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" ${at}></label>`;
 const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. למחיקת מידע פונים למנהל.</p></details>`;
-function login(){
-  cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];
+function login(neu=location.hash==='#konan'){
+  cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];neu=neu===true&&!ADM&&!tok;
   if(!ADM&&!tok)mode(false);
-  show('login',`${tok||ADM?'':`<button class="big" id="lay">${IC.heart} עזרה ראשונה בבית, בלי קוד</button><p class="sub or">או כניסה לחובשים</p>`}<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':ADM?'כניסת <em>מנהל.</em>':'כניסה <em>לחובשים.</em>'}</p>
-    <p class="sub" style="margin-top:8px">${tok?'בוחרים שם, קוד כונן וסיסמה. הקישור עובד פעם אחת.':ADM?'שם, קוד כונן וסיסמת המנהל.':'השם וקוד הכונן שהמנהל רשם לך. נכנסים פעם אחת, והטלפון זוכר.'}</p></div>
-    <form class="form" id="lf">${fld('ln','שם משתמש','autocomplete="username" maxlength="40" required')}
+  show('login',`${tok||ADM?'':`<button class="big" id="lay">${IC.heart} עזרה ראשונה בבית, בלי קוד</button><p class="sub or">או כניסה לחובשים</p>`}<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':ADM?'כניסת <em>מנהל.</em>':neu?'הרשמת <em>כונן חדש.</em>':'כניסה <em>לחובשים.</em>'}</p>
+    <p class="sub" style="margin-top:8px">${tok?'בוחרים שם, קוד כונן וסיסמה. הקישור עובד פעם אחת.':ADM?'שם, קוד כונן וסיסמת המנהל.':neu?'כותבים שם מלא וקוד כונן, ומתחילים. נרשמים פעם אחת, והטלפון זוכר.':'השם וקוד הכונן שנרשמת איתם. נכנסים פעם אחת, והטלפון זוכר.'}</p></div>${tok||ADM?'':`<div class="seg" id="nw" role="group" aria-label="כניסה או הרשמה"><button data-v="0" class="${neu?'':'on'}" aria-pressed="${!neu}">כניסה</button><button data-v="1" class="${neu?'on':''}" aria-pressed="${neu}">כונן חדש</button></div>`}
+    <form class="form" id="lf">${fld('ln',neu?'שם מלא':'שם משתמש','autocomplete="username" maxlength="40" required')}
       ${fld('lc','קוד כונן','inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10" autocomplete="off" required')}
       <div id="lpw" class="${tok||ADM?'':'hidden'}">${fld('lp',tok?'סיסמה, לפחות 10 תווים':'סיסמת מנהל',`type="password" maxlength="72" ${tok?'minlength="10" required autocomplete="new-password"':'autocomplete="current-password"'}`)}</div>
       <p class="alert hidden" id="le" role="alert"></p>
-      <button class="big" id="lb">${tok?'פתיחת החשבון':'כניסה'}</button></form>${PRIV}
-    <p class="small">${ADM?'':'אין לך קוד? לפנות למנהל. '}כלי עזר פרטי, לא אפליקציה רשמית.</p>`);
+      <button class="big" id="lb">${tok?'פתיחת החשבון':neu?'הרשמה וכניסה':'כניסה'}</button>${neu?'<p class="small">המנהל רואה את האירועים שתשמור, לבקרה ולשיפור. לא רושמים פרטים מזהים של מטופל.</p>':''}</form>${PRIV}
+    <p class="small">${ADM||neu?'':'שכחת את הקוד? לפנות למנהל. '}כלי עזר פרטי, לא אפליקציה רשמית.</p>`);
   if($('#lay'))$('#lay').onclick=house;
   $('#lf').onsubmit=async ev=>{
     ev.preventDefault();const b=$('#lb'),e=$('#le');b.disabled=true;e.classList.add('hidden');
     const p={name:$('#ln').value,code:$('#lc').value,pass:$('#lp').value};
-    const j=tok?await CLOUD.setup({...p,setup:tok}):await CLOUD.login(p);
+    const j=tok?await CLOUD.setup({...p,setup:tok}):neu?await CLOUD.join(p):await CLOUD.login(p);
     if(here!=='login')return;b.disabled=false;
     if(j.state==='ok'&&ADM&&j.role!=='admin'){await CLOUD.logout();j.state='medic'}
-    if(j.state==='ok'){if(tok)window.history.replaceState(null,'',location.pathname);boot(true);return}
+    if(j.state==='ok'){if(tok||location.hash==='#konan')window.history.replaceState(null,'',location.pathname);boot(true);return}
     if(j.state==='pass'){$('#lpw').classList.remove('hidden');$('#lp').focus();return}
-    e.textContent=msg(j);e.classList.remove('hidden');
+    e.textContent=neu&&j.state==='taken'?'השם הזה כבר רשום. זה אתה? לוחצים למעלה על "כניסה". אם לא, להוסיף עוד שם או אות.':msg(j);e.classList.remove('hidden');
   };
+  $$('#nw button').forEach(b=>b.onclick=()=>{const a=$('#ln').value,c=$('#lc').value;login(b.dataset.v==='1');$('#ln').value=a;$('#lc').value=c});
 }
 async function bye(){
   const n=ADM?0:CLOUD.pending();
@@ -720,7 +721,7 @@ function adopt(){
 function boot(fresh){
   const h=location.hash;if(!ADM&&h.startsWith('#setup=')){location.replace('nihul.html'+h);return}
   if(!ADM&&h==='#bayit'&&(!CLOUD.me||CLOUD.out)){house();return}
-  if(!CLOUD.me||h.startsWith('#setup=')){if(!ADM&&!CLOUD.me&&lay())house();else login();return}
+  if(!CLOUD.me||h.startsWith('#setup=')){if(!ADM&&!CLOUD.me&&lay()&&h!=='#konan')house();else login();return}
   if(!ADM)setLay(false);
   if(ADM){admin();return}
   KEY=CLOUD.key();
