@@ -13,6 +13,7 @@ const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
 const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC={
  candle:S('<path d="M12 2.5c2 2.3 2.8 3.5 2.8 4.8a2.8 2.8 0 0 1-5.6 0c0-1.3.8-2.5 2.8-4.8zM12 10v3M8.5 13h7v8h-7zM5.5 21h13"/>'),
+ chat:S('<path d="M3 5.5A1.5 1.5 0 0 1 4.500 4h9A1.500 1.500 0 0 1 15 5.500v5a1.500 1.500 0 0 1-1.500 1.500H8l-3.500 3v-3A1.500 1.500 0 0 1 3 10.500z"/><path d="M18 9h1.500A1.500 1.500 0 0 1 21 10.500v5a1.500 1.500 0 0 1-1.500 1.500v3l-3.500-3h-4a1.500 1.500 0 0 1-1.500-1.500"/>'),
  next2:S('<path d="m5 12.5 4.5 4.5L19 7.5"/>',3),
  mute:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5M22 9.5l-5 5"/>'),
  say:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
@@ -163,7 +164,9 @@ const KW=[
  ['סוכרת',['היפוגליקמיה','סוכרת','סוכר נמוך','סוכר גבוה','אינסולין']],
  ['מצב נפשי',['אובדני','התקף פסיכוטי','פסיכוטי','התקף חרדה','להתאבד','מצב נפשי','הזיות']]];
 const DIS=['אלרגי','אסטמה','סוכרת','אירוע מוחי','שבץ','התקף לב','אפילפסיה','אינסולין'];
+const BGT='רקע מהשיחה:';
 function detect(raw){
+  raw=String(raw||'').replace(/רקע מהשיחה:[^.\n]*/g,' ');
   const t=' '+LANG.norm(raw)+' ';
   const go=strict=>{
     for(const [c,ws,neg] of KW)for(const w of ws){
@@ -227,6 +230,7 @@ function layGuide(i){
   const list=()=>{LGX.flush();const li=$$('.mda ol li');return [...li.map((e,n)=>({text:'שלב '+(n+1)+'. '+e.innerText,label:'שלב '+(n+1)+' מתוך '+li.length,el:e,gap:900})),{text:'חשוב. '+x.n,label:'חשוב',el:$('.mda .stop')}]};
   sayBind(list);$('#bk').onclick=house;if(VOICE.auto)VOICE.start(list());
 }
+const blank=()=>({id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]});
 function home(){
   if(ADM){admin();return}
   cur=null;dropPhotos();draftClear();
@@ -242,12 +246,13 @@ function home(){
       <button class="tile" id="t2">${IC.cam}צילום מדדים</button>
       <button class="tile" id="t3">${IC.heart}פרוטוקולים</button></div>
     <button class="btn acc" id="inj" style="flex:none">${IC.cam} צילום פצוע וטיפול</button>
+    <button class="btn" id="tlk" style="flex:none">${IC.chat} שיחה עם מטופל בשפה שלו</button>
     <div class="row"><button class="btn" id="met">${IC.bell} מטרונום</button><button class="btn" id="drg">${IC.pill} תרופות</button></div>
     <button class="btn" id="pry" style="flex:none">${IC.candle} תפילה ליציאת נשמה</button>
     <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
     <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>`);
-  const start=then=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};safety(then)};
+  const start=then=>{cur=blank();safety(then)};$('#tlk').onclick=()=>talkPick();
   $('#go').onclick=()=>start();$('#bye').onclick=bye;
   $('#t1').onclick=()=>start(micToggle);
   $('#t2').onclick=()=>start(()=>$('#file').click());
@@ -373,6 +378,7 @@ function event(){
     <p class="status" id="status" role="status">לוחצים ומדברים: מה קרה, בן כמה, מה המדדים</p>
     <textarea id="story" dir="auto" aria-label="הסיפור" placeholder="לדוגמה: גבר בן 62, כאב בחזה, דופק 118, לחץ דם 95 על 60, סטורציה 92">${esc(cur.note)}</textarea>
     <p class="small">אפשר לתקן בדיבור: "דופק 108" מחליף את המספר הקודם. בלי שמות ובלי תעודת זהות. זיהוי הדיבור נעשה דרך הדפדפן וצריך אינטרנט.</p>
+    <button class="btn" id="tlk" style="flex:none">${IC.chat} שיחה עם מטופל בשפה שלו</button>
     <div class="card" id="anam"></div>
     <div class="card"><h3>מדדים</h3><p class="small">נקלטים מהדיבור. לבדוק שהם נכונים.</p>
       <div class="vitals">${VIT.map(([k,l,g])=>`<label class="vital" id="v-${k}"><span>${l}</span><input data-k="${k}" ${k==='bp'?'inputmode="text" placeholder="120/80" dir="ltr" style="text-align:right"':'inputmode="numeric" maxlength="3" placeholder="—"'} value="${esc(g(v)??'')}" autocomplete="off"><em></em></label>`).join('')}</div>
@@ -392,6 +398,7 @@ function event(){
     if(n>1){if(!measured(v))cur.vitals.pop();store();guide();return}
     if(!(cur.note||measured(v)||cur.cat||cur.age!=null)||confirm('לבטל את האירוע? מה שנרשם יימחק.')){if(load().some(x=>x.id===cur.id)){save(load().filter(x=>x.id!==cur.id));CLOUD.mark(cur.id,'del')}home()}
   };
+  $('#tlk').onclick=()=>{stopMic();const s=talks[cur.id];s?talk(true,s.l):talkPick(true)};
   $('#mic').onclick=micToggle;
   $('#story').oninput=()=>{if(live)stopMic();storyIn()};
   $$('.vital input[data-k]').forEach(i=>i.oninput=()=>{
@@ -413,6 +420,69 @@ function drawPhotos(){
   const p=$('#ph');if(!p)return;
   p.innerHTML=photos.map((x,i)=>`<button data-i="${i}" aria-label="הגדלת תמונה ${i+1}"><img src="${x.url}" alt="תמונה ${i+1}"></button>`).join('');
   $$('#ph button').forEach(b=>b.onclick=()=>{const d=document.createElement('button');d.className='full';d.setAttribute('aria-label','סגירת התמונה');d.innerHTML=`<img src="${photos[b.dataset.i].url}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d);d.focus()});
+}
+
+/* ---- שיחה עם המטופל בשפה שלו: משפט בעברית לחובש, ומשפט גדול עם הקראה למטופל ---- */
+const talks={};
+const talkName=l=>l==='he'?'עברית':LG.he[l];
+function talkPick(ev){
+  const k=Object.keys(TALK.L).filter(l=>l!==LG.code).sort((a,b)=>talkName(a).localeCompare(talkName(b),'he'));
+  show('talk',`${back(ev?'חזרה לאירוע':'לדף הבית')}<h2>באיזו שפה המטופל מדבר?</h2><p class="sub">השאלות מופיעות בשפה שלך ובשפה של המטופל, עם הקראה.</p>
+    <div class="tkL" translate="no">${k.map(l=>`<button class="btn" data-l="${l}"><b lang="he">${talkName(l)}</b><span lang="${l}">${LG.names[l][0]}</span></button>`).join('')}</div>`);
+  $('#bk').onclick=ev?event:home;
+  $$('.tkL button').forEach(b=>b.onclick=()=>talk(ev,b.dataset.l));
+}
+function talk(ev,l){
+  const id=ev?cur.id:'new',S=talks[id]&&talks[id].l===l?talks[id]:{l,a:talks[id]?talks[id].a:{}};talks[id]=S;
+  const H=TALK.L.he,X=TALK.L[l],dir=/^(he|ar|yi)$/.test(l)?'rtl':'ltr';
+  const pt=i=>`<span class="tkp" lang="${l}" dir="${dir}" translate="no">${esc(X[i])}</span>`;
+  const row=i=>`<div class="tkq"><div><p>${esc(H[i])}</p><p>${pt(i)}</p></div><button class="tks" data-say="${i}" aria-label="להקריא למטופל">${IC.say}</button></div>`;
+  const opt=q=>q.age?`<label class="vital tka"><span>גיל</span><input id="tkA" inputmode="numeric" maxlength="3" placeholder="—" value="${S.a[q.q]??''}"></label>`
+    :q.scale?`<div class="tko sc" data-q="${q.q}" dir="ltr">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-v="${n}">${n}</button>`).join('')}</div>`
+    :`<div class="tko" data-q="${q.q}">${q.a.map(a=>`<button data-v="${a[0]}">${pt(a[0])}<small>${esc(H[a[0]])}</small></button>`).join('')}</div>`;
+  show('talk',`${back(ev?'חזרה לאירוע':'לדף הבית')}<h2>שיחה עם המטופל</h2>
+    <div class="me"><span translate="no">${talkName(l)}${l==='he'?'':' · '+LG.names[l][0]}</span><button id="tkC">החלפת שפה</button></div>
+    <div class="card">${TALK.open.map(row).join('')}</div>
+    <h3 style="margin:0">שאלות</h3>
+    ${TALK.q.map(q=>`<div class="card">${row(q.q)}${opt(q)}</div>`).join('')}
+    <h3 style="margin:0">להגיד למטופל</h3><div class="card">${TALK.say.map(row).join('')}</div>
+    <div class="card" id="tkS"></div>
+    <button class="big" id="tkG">${ev?'להוסיף את התשובות לאירוע':'לפתוח אירוע עם התשובות'}</button>
+    <p class="small">התרגום לא נבדק על ידי דובר שפה. תשובה חשובה מוודאים שוב. שם של תרופה או של אלרגיה רושמים באירוע.</p>`);
+  const has=()=>Object.keys(S.a).length;
+  const paintT=()=>{
+    $$('.tko button').forEach(b=>{const v=S.a[b.parentNode.dataset.q],on=Array.isArray(v)?v.includes(+b.dataset.v):v===+b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    $('#tkS').innerHTML='<h3>התשובות</h3>'+(has()?TALK.q.filter(q=>S.a[q.q]!=null).map(q=>{const v=S.a[q.q];return `<div class="sr tkr"><b>${esc(H[q.q])}</b><span>${q.age||q.scale?v:[].concat(v).map(i=>`<i>${esc(H[i])}</i>`).join(', ')}</span></div>`}).join(''):'<p class="small">עוד אין תשובות.</p>');
+    $('#tkG').disabled=!has();
+  };
+  $('#bk').onclick=()=>{if(ev){event();return}if(!has()||confirm('לצאת? התשובות יימחקו.')){delete talks.new;home()}};
+  $('#tkC').onclick=()=>talkPick(ev);
+  $$('[data-say]').forEach(b=>b.onclick=()=>VOICE.start([{text:X[+b.dataset.say],l,label:H[+b.dataset.say],el:b.closest('.tkq')}]));
+  $$('.tko button').forEach(b=>b.onclick=()=>{
+    const k=b.parentNode.dataset.q,q=TALK.q.find(x=>x.q===+k),v=+b.dataset.v,o=S.a[k];
+    if(q.many){let n=Array.isArray(o)?[...o]:[];n=n.includes(v)?n.filter(x=>x!==v):v===q.none?[v]:[...n.filter(x=>x!==q.none),v];if(n.length)S.a[k]=n;else delete S.a[k]}
+    else if(o===v)delete S.a[k];else S.a[k]=v;
+    paintT()});
+  $('#tkA').oninput=e=>{const n=e.target.value=e.target.value.replace(/\D/g,'');if(n===''||+n>120)delete S.a[3];else S.a[3]=+n;paintT()};
+  $('#tkG').onclick=()=>{
+    if(ev){talkAdd(S);return}
+    delete talks.new;cur=blank();talks[cur.id]=S;safety(()=>talkAdd(S));
+  };
+  paintT();
+}
+/* התשובות נכנסות לסיפור. הוספה חוזרת מחליפה את הקודמת. תשובות רקע נרשמות בנפרד, כדי שמחלה ישנה לא תקבע את סוג המקרה */
+function talkAdd(S){
+  const now=[],bg=[];
+  for(const q of TALK.q){const v=S.a[q.q];if(v==null||q.age)continue;
+    if(q.scale){now.push(`עוצמת כאב ${v} מתוך 10`);continue}
+    for(const i of [].concat(v)){const t=q.a.find(a=>a[0]===i);if(t&&t[1]&&!(q.q===4&&i===23&&S.a[5]))(q.b?bg:now).push(t[1])}}
+  const tx=(now.length?'מהשיחה עם המטופל: '+now.join(', ')+'.':'')+(now.length&&bg.length?'\n':'')+(bg.length?BGT+' '+bg.join(', ')+'.':'');
+  const old=cur.talk||'',n=cur.note||'',at=old?n.indexOf(old):-1;
+  const nn=at>=0?n.slice(0,at)+tx+n.slice(at+old.length):(n.trim()?n.replace(/\s+$/,'')+'\n':'')+tx;
+  const v=cur.vitals[cur.vitals.length-1];if(v.from)v.from=at>=0&&at<v.from?Math.max(0,v.from+tx.length-old.length):Math.min(v.from,nn.length);
+  cur.note=nn;cur.talk=tx;
+  if(S.a[3]!=null){cur.age=S.a[3];cur.ageUnit='y';cur.manAge=true}
+  event();storyIn();micUi('התשובות נוספו לסיפור. בודקים שהן נכונות.');
 }
 
 /* ---- צילום פצוע: התמונה נשארת בטלפון, הסריקה מציעה, החובש קובע ---- */

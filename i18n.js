@@ -7,12 +7,14 @@ const PART={ro:'en',tl:'en',th:'en',hi:'en',am:'he',yi:'he'}, HOME=/^(login|hous
 /* שם כל שפה בעברית, בקטן ליד השם שלה */
 const HE={en:'אנגלית',ar:'ערבית',ru:'רוסית',fr:'צרפתית',am:'אמהרית',es:'ספרדית',uk:'אוקראינית',ro:'רומנית',yi:'יידיש',tl:'פיליפינית',th:'תאית',hi:'הינדי'};
 let sel='he',scr='login',cur='he',D=null,R=[],memo=new Map(),outs=new Set();
-const G=window.LG={miss:new Set(),names:LN};
+const G=window.LG={miss:new Set(),names:LN,he:HE};
 try{const v=localStorage.getItem(K);if(LN[v])sel=v}catch{}
 const eff=()=>PART[sel]&&!HOME.test(scr)?PART[sel]:sel, need=l=>PART[l]&&PART[l]!=='he'?[l,PART[l]]:[l];
 const esc=s=>s.replace(/[.*+?^$()|[\]\\\/]/g,'\\$&');
 function use(l){
   D=l==='he'?null:(window.I18N||{})[l]||null;cur=D?l:'he';memo=new Map();outs=new Set();
+  /* משפטי השיחה עם המטופל משמשים גם כתרגום לחובש */
+  if(D&&window.TALK&&TALK.L[l]){const t={};TALK.L.he.forEach((h,i)=>t[h]=TALK.L[l][i]);D={...t,...D}}
   R=D?Object.keys(D).filter(k=>/\{[ns]\}/.test(k)).sort((a,b)=>b.replace(/\{.\}/g,'').length-a.replace(/\{.\}/g,'').length)
     .map(k=>[new RegExp('^'+esc(k).replace(/\{n\}/g,'(\\d+)').replace(/\{s\}/g,'([\\s\\S]+?)')+'$'),D[k]]):[];
   document.documentElement.lang=cur;document.documentElement.dir=cur==='he'||cur==='ar'||cur==='yi'?'rtl':'ltr';
