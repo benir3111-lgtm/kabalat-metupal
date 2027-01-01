@@ -676,11 +676,11 @@ function removeEvent(id){
 
 /* ---- כניסה ---- */
 const ADM=!!window.ADMIN_PAGE;
-const MSG={medic:'החשבון הזה הוא של חובש. לדף הניהול נכנסים רק עם חשבון מנהל.',none:'השם או קוד הכונן לא נכונים.',slow:'יותר מדי ניסיונות. לנסות שוב בעוד רבע שעה.',net:'אין חיבור לאינטרנט. בכניסה הראשונה צריך קליטה.',err:'הענן לא עונה כרגע. לנסות שוב בעוד רגע.',bad:'חסר פרט או שהוא לא תקין.',taken:'השם הזה כבר קיים.',used:'הקישור הזה כבר נוצל או לא תקין.',out:'צריך להיכנס מחדש.',no:'אין הרשאה.',many:'נשמרו יותר מדי אירועים היום.'};
+const MSG={medic:'החשבון הזה הוא של חובש. לדף הניהול נכנסים רק עם חשבון מנהל.',none:'השם או קוד הכונן לא נכונים.',slow:'יותר מדי ניסיונות. לנסות שוב בעוד רבע שעה.',net:'אין חיבור לאינטרנט. בכניסה הראשונה צריך קליטה.',err:'הענן לא עונה כרגע. לנסות שוב בעוד רגע.',bad:'חסר פרט או שהוא לא תקין.',taken:'השם הזה כבר קיים.',used:'הקישור הזה כבר נוצל או לא תקין.',out:'צריך להיכנס מחדש.',no:'אין הרשאה.',ban:'ההרשמה מהטלפון הזה נחסמה על ידי המנהל.',many:'נשמרו יותר מדי אירועים היום.'};
 const msg=j=>MSG[j.state]||MSG.err;
 const syncTx=()=>{const n=CLOUD.pending();return n?`${n===1?'אירוע אחד מחכה':n+' אירועים מחכים'} לעלות לענן. זה יקרה לבד כשתהיה קליטה.`:'הכל שמור בענן. אתה והמנהל רואים את האירועים.'};
 const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" ${at}></label>`;
-const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. למחיקת מידע פונים למנהל.</p></details>`;
+const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. נשמר גם מספר אקראי של הטלפון, כדי שהמנהל יוכל לחסום. למחיקת מידע פונים למנהל.</p></details>`;
 function login(neu=location.hash==='#konan'){
   cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];neu=neu===true&&!ADM&&!tok;
   if(!ADM&&!tok)mode(false);
@@ -773,13 +773,19 @@ function admDraw(){
     $$('#ab .it').forEach(b=>b.onclick=()=>admEvent(A.ev[b.dataset.i]));
   }else{
     box.innerHTML=`<form class="card form" id="nf"><h3>חובש חדש</h3>${fld('nn','שם משתמש','maxlength="40" autocomplete="off" required')}${fld('nc','קוד כונן','inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10" autocomplete="off" required')}<button class="btn acc">הוספה</button><p class="small" id="nm" role="status"></p></form>
-      <div>${A.users.map(u=>`<div class="it"><span class="t"><b>${esc(u.name)}</b><span>${u.role==='admin'?'מנהל · ':''}${u.active?'':'חסום · '}${A.ev.filter(e=>e.u===u.id).length} מקרים · ${u.last?'נכנס '+fmtDate(u.last):'עוד לא נכנס'}</span></span>
-        <button class="tag" data-code="${esc(u.id)}" style="min-height:44px">קוד חדש</button>${u.role==='admin'?'':`<button class="tag" data-act="${esc(u.id)}" style="min-height:44px">${u.active?'חסימה':'שחרור'}</button>`}</div>`).join('')}</div>
+      <input class="search" id="us" placeholder="חיפוש כונן" aria-label="חיפוש כונן"><p class="small" id="un" role="status"></p><div id="ul"></div>
       <details class="card"><summary>החלפת סיסמת המנהל</summary><form class="form" id="pf" style="margin-top:10px">${fld('p1','הסיסמה הנוכחית','type="password" autocomplete="current-password" required')}${fld('p2','סיסמה חדשה, לפחות 10 תווים','type="password" minlength="10" maxlength="72" autocomplete="new-password" required')}<button class="btn">החלפה</button><p class="small" id="pm" role="status"></p></form></details>`;
     const re=async j=>{if(j.state!=='ok'){alert(msg(j));return}A=null;admin()};
     $('#nf').onsubmit=async x=>{x.preventDefault();const j=await CLOUD.call('user',{name:$('#nn').value,code:$('#nc').value});if(j.state==='ok')re(j);else if($('#nm'))$('#nm').textContent=msg(j)};
+    const list=()=>{const q=$('#us').value.trim().toLowerCase(),U=A.users.filter(u=>!q||u.name.toLowerCase().includes(q)||(q==='חסום'&&!u.active)).sort((a,b)=>new Date(b.at||0)-new Date(a.at||0)),n=A.users.filter(u=>!u.active).length;
+      $('#un').textContent=`${A.users.length} רשומים${n?`, ${n} חסומים`:''}. החדשים למעלה.${U.length>200?' מוצגים 200, לחפש לפי שם.':''}`;
+      $('#ul').innerHTML=U.slice(0,200).map(u=>`<div class="it usr"><span class="t"><b>${esc(u.name)}</b><span>${u.role==='admin'?'מנהל · ':''}${u.active?'':'חסום · '}${A.ev.filter(e=>e.u===u.id).length} מקרים · ${u.at?'נרשם '+fmtDate(u.at)+' · ':''}${u.last?'נכנס '+fmtDate(u.last):'עוד לא נכנס'}</span></span>
+        <div class="ua"><button class="tag" data-code="${esc(u.id)}">קוד חדש</button>${u.role==='admin'?'':`<button class="tag" data-act="${esc(u.id)}">${u.active?'חסימה':'שחרור'}</button><button class="tag del" data-del="${esc(u.id)}">מחיקה</button>`}</div></div>`).join('')||'<p class="empty">לא נמצא כונן</p>';bind()};
+    const bind=()=>{
+    $$('[data-del]').forEach(b=>b.onclick=async()=>{const u=A.users.find(x=>x.id===b.dataset.del),n=A.ev.filter(e=>e.u===u.id).length;if(confirm(`למחוק את ${u.name} לתמיד? ${n?`יימחקו גם ${n===1?'המקרה שלו':n+' המקרים שלו'}. `:''}הטלפון שלו ייחסם להרשמה. אי אפשר לשחזר.`))re(await CLOUD.call('deluser',{id:u.id}))});
     $$('[data-code]').forEach(b=>b.onclick=async()=>{const c=prompt('קוד כונן חדש, מספרים בלבד. החובש יצטרך להיכנס מחדש.');if(c)re(await CLOUD.call('user',{id:b.dataset.code,code:c.trim()}))});
-    $$('[data-act]').forEach(b=>b.onclick=async()=>{const u=A.users.find(x=>x.id===b.dataset.act);if(confirm(u.active?`לחסום את ${u.name}? הכניסה שלו תיפסק מיד. המקרים יישארו.`:`לשחרר את ${u.name}?`))re(await CLOUD.call('user',{id:u.id,active:!u.active}))});
+    $$('[data-act]').forEach(b=>b.onclick=async()=>{const u=A.users.find(x=>x.id===b.dataset.act);if(confirm(u.active?`לחסום את ${u.name}? הכניסה שלו תיפסק מיד, והטלפון שלו לא יוכל להירשם בשם אחר. המקרים יישארו.`:`לשחרר את ${u.name}?`))re(await CLOUD.call('user',{id:u.id,active:!u.active}))});
+    };$('#us').oninput=list;list();
     $('#pf').onsubmit=async x=>{x.preventDefault();const j=await CLOUD.call('pass',{old:$('#p1').value,pass:$('#p2').value});if(!$('#pm'))return;$('#pm').textContent=j.state==='ok'?'הסיסמה הוחלפה.':j.state==='none'?'הסיסמה הנוכחית לא נכונה.':msg(j);if(j.state==='ok')x.target.reset()};
   }
 }
