@@ -192,7 +192,7 @@ function draft(){if(cur)localStorage.setItem(KEY+':draft',JSON.stringify({cur,st
 function draftClear(){localStorage.removeItem(KEY+':draft')}
 function store(){const a=load(),i=a.findIndex(x=>x.id===cur.id);if(i<0)a.unshift(cur);else a[i]=cur;save(a);CLOUD.mark(cur.id,'put')}
 function dropPhotos(){photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[]}
-function show(name,html){here=name;stopMic();VOICE.stop();if(LGX.screen)LGX.screen(name);view.innerHTML=html;scrollTo(0,0);status()}
+function show(name,html){here=name;document.body.dataset.scr=ADM?'adm':name;stopMic();VOICE.stop();if(LGX.screen)LGX.screen(name);view.innerHTML=html;scrollTo(0,0);status()}
 const back=(tx)=>`<button class="back" id="bk">${IC.back} ${tx}</button>`;
 
 /* ---- בית ---- */
