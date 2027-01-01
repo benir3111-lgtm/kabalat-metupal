@@ -1,16 +1,19 @@
 /* שפות: המסכים נכתבים בעברית, והמילון מחליף את הטקסט על המסך. הנתונים השמורים נשארים בעברית */
 (()=>{
 const K='kabalat-metupal:lang', H=/[א-ת]/;
-const LN={he:['עברית','עב','he-IL'],en:['English','EN','en-US'],ar:['العربية','ع','ar-SA'],ru:['Русский','RU','ru-RU'],fr:['Français','FR','fr-FR']};
-let cur='he',D=null,R=[],memo=new Map();
+const LN={he:['עברית','עב','he-IL'],en:['English','EN','en-US'],ar:['العربية','ع','ar-SA'],ru:['Русский','RU','ru-RU'],fr:['Français','FR','fr-FR'],am:['አማርኛ','አማ','am-ET'],es:['Español','ES','es-ES'],uk:['Українська','UK','uk-UA'],ro:['Română','RO','ro-RO'],yi:['אידיש','איד','yi'],tl:['Filipino','TL','fil-PH'],th:['ไทย','TH','th-TH'],hi:['हिन्दी','HI','hi-IN']};
+/* שפות שתורגם בהן רק החלק לבית. מסכי החובש עוברים בשלמותם, עם הקול והכיוון, לשפה שכבר נבדקה */
+const PART={ro:'en',tl:'en',th:'en',hi:'en',am:'he',yi:'he'}, HOME=/^(login|house|lay|layMet)$/;
+let sel='he',scr='login',cur='he',D=null,R=[],memo=new Map(),outs=new Set();
 const G=window.LG={miss:new Set(),names:LN};
-try{const v=localStorage.getItem(K);if(LN[v])cur=v}catch{}
+try{const v=localStorage.getItem(K);if(LN[v])sel=v}catch{}
+const eff=()=>PART[sel]&&!HOME.test(scr)?PART[sel]:sel, need=l=>PART[l]&&PART[l]!=='he'?[l,PART[l]]:[l];
 const esc=s=>s.replace(/[.*+?^$()|[\]\\\/]/g,'\\$&');
 function use(l){
-  D=l==='he'?null:(window.I18N||{})[l]||null;cur=D?l:'he';memo=new Map();
+  D=l==='he'?null:(window.I18N||{})[l]||null;cur=D?l:'he';memo=new Map();outs=new Set();
   R=D?Object.keys(D).filter(k=>/\{[ns]\}/.test(k)).sort((a,b)=>b.replace(/\{.\}/g,'').length-a.replace(/\{.\}/g,'').length)
     .map(k=>[new RegExp('^'+esc(k).replace(/\{n\}/g,'(\\d+)').replace(/\{s\}/g,'([\\s\\S]+?)')+'$'),D[k]]):[];
-  document.documentElement.lang=cur;document.documentElement.dir=cur==='he'||cur==='ar'?'rtl':'ltr';
+  document.documentElement.lang=cur;document.documentElement.dir=cur==='he'||cur==='ar'||cur==='yi'?'rtl':'ltr';
 }
 /* משפט שלם מהמילון, אחר כך תבנית, ורק אז חלקים. מה שלא מוכר נשאר בעברית */
 function whole(s){
@@ -22,6 +25,7 @@ function whole(s){
   return null;
 }
 function look(s){
+  if(outs.has(s))return s;
   const w=whole(s);if(w!=null)return w;
   let m=s.match(/^([א-ת][א-ת, "()A-Z]*?) (\(?\d[\d.\/:]*%?\.?\)?)$/);if(m&&D[m[1]])return D[m[1]]+' '+m[2];
   if(s.startsWith('• ')){const r=look(s.slice(2));return r==null?null:'• '+r}
@@ -40,9 +44,10 @@ function look(s){
 G.t=s=>{
   if(!D||s==null||!H.test(s=String(s)))return s;
   if(memo.has(s))return memo.get(s);
+  if(outs.has(s.trim()))return s; /* יידיש נכתבת באותיות עבריות, אז לא מתרגמים פעמיים */
   const a=s.match(/^\s*/)[0],b=s.match(/\s*$/)[0],c=s.trim().replace(/[ \t]*\n[ \t]*/g,'\n').replace(/[ \t]+/g,' ');
   let r=look(c);if(r==null&&c.includes('\n'))r=look(c.replace(/\n/g,' '));
-  if(r==null)G.miss.add(c);r=r==null?s:a+r+b;
+  if(r==null)G.miss.add(c);if(r!=null&&cur==='yi')outs.add(r.trim());r=r==null?s:a+r+b;
   if(memo.size>4000)memo.clear();memo.set(s,r);return r;
 };
 /* תרגום המסך. המקור נשמר בצד, כדי שאפשר יהיה להחליף שפה באמצע */
@@ -64,28 +69,32 @@ G.flush=()=>{const l=ob.takeRecords();if(D)take(l)};
 /* חיפוש גם בשפה שעל המסך */
 G.find=(o,q)=>{if(!D)return false;q=q.toLowerCase();const f=x=>typeof x==='string'?G.t(x).toLowerCase().includes(q):x&&typeof x==='object'?Object.values(x).some(f):false;return f(o)};
 Object.defineProperty(G,'code',{get:()=>cur});
+Object.defineProperty(G,'sel',{get:()=>sel});
 Object.defineProperty(G,'tts',{get:()=>LN[cur][2]});
 G.speak=s=>{
   s=G.t(s);if(cur==='he')return LANG.tts(s);
-  const W={en:[' to ',' over ',' to '],ar:[' إلى ',' على ',' إلى '],ru:[' до ',' на ',' к '],fr:[' à ',' sur ',' pour ']}[cur];
+  const W={en:[' to ',' over ',' to '],ar:[' إلى ',' على ',' إلى '],ru:[' до ',' на ',' к '],fr:[' à ',' sur ',' pour '],es:[' a ',' sobre ',' a '],uk:[' до ',' на ',' до '],ro:[' până la ',' cu ',' la '],am:[' እስከ ',' ',' '],yi:[' ביז ',' ',' '],tl:[' hanggang ',' ',' '],th:[' ถึง ',' ',' ต่อ '],hi:[' से ',' ',' ']}[cur];
   s=s.replace(/\s*\n+\s*/g,'. ').replace(/(\d)\s*–\s*(\d)/g,'$1'+W[0]+'$2').replace(/\b(30|15):2\b/g,'$1'+W[2]+'2').replace(/(\d)\/(\d)/g,'$1'+W[1]+'$2');
-  if(cur==='ru'||cur==='fr')s=s.replace(/(\d)\.(\d)/g,'$1,$2');
+  if(/^(ru|fr|es|uk|ro)$/.test(cur))s=s.replace(/(\d)\.(\d)/g,'$1,$2');
   if(cur==='ar')s=s.replace(/ ?\(\d\)/g,'');if(cur==='ar')for(const [a,b] of [['ملغ','ملليغرام'],['كغم','كيلوغرام'],['سم','سنتيمتر'],['مل','ملليلتر']])s=s.replace(new RegExp('(^|[^ء-ي])'+a+'(?![ء-ي])','g'),'$1'+b);
   return s.replace(/[()«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').trim();
 };
 const load=l=>l==='he'||(window.I18N||{})[l]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='lang-'+l+'.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)});
-function ui(){const b=document.getElementById('lgC');if(!b)return;b.textContent=LN[cur][1];const s=document.getElementById('lgS');s.value=cur;s.setAttribute('aria-label',({he:'בחירת שפה'})[cur]||G.t('בחירת שפה'))}
+function ui(){const b=document.getElementById('lgC');if(!b)return;b.textContent=LN[sel][1];const s=document.getElementById('lgS');s.value=sel;s.setAttribute('aria-label',({he:'בחירת שפה'})[cur]||G.t('בחירת שפה'))}
 G.set=async l=>{
-  try{await load(l)}catch{ui();return false}
+  try{await Promise.all(need(l).map(load))}catch{ui();return false}
   if(window.VOICE)VOICE.stop();
-  use(l);try{localStorage.setItem(K,cur)}catch{}
-  ob.takeRecords();walk(document.body);ob.takeRecords();ui();return cur===l;
+  sel=l;try{localStorage.setItem(K,sel)}catch{}
+  paint();return true;
 };
+function paint(){use(eff());ob.takeRecords();walk(document.body);ob.takeRecords();ui()}
+/* נקרא לפני כל מסך. מחליף שפה רק אם המסך החדש בצד השני */
+G.screen=n=>{scr=n;if(eff()!==cur)paint()};
 for(const f of ['confirm','alert']){const o=window[f].bind(window);window[f]=s=>o(G.t(s))}
 /* המילון של השפה שנבחרה נטען לפני שהמסך מצויר, גם בלי קליטה */
-if(cur!=='he'&&document.readyState==='loading')document.write('<script src="lang-'+cur+'.js"><\/script>');
+if(sel!=='he'&&document.readyState==='loading')need(sel).forEach(l=>document.write('<script src="lang-'+l+'.js"><\/script>'));
 G.init=()=>{
-  use(cur);const s=document.getElementById('lgS');
+  use(eff());const s=document.getElementById('lgS');
   s.innerHTML=Object.keys(LN).map(k=>`<option value="${k}" lang="${k}">${LN[k][0]}</option>`).join('');s.onchange=()=>G.set(s.value);
   ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
   if(D)walk(document.body);ui();

@@ -4,7 +4,7 @@ const S=window.speechSynthesis, V=window.VOICE={auto:true,state:'off'}, K='kabal
 try{V.auto=localStorage.getItem(K)!=='0'}catch{}
 const $=s=>document.querySelector(s);
 let items=[],i=0,tok=0,keep=null,timer=null,watch=null;
-const LGV=()=>window.LG?LG.code:'he';
+const LGV=()=>{const c=window.LG?LG.code:'he';return c==='tl'?'(fil|tl)':c};
 const he=()=>S?S.getVoices().filter(v=>(LGV()==="he"?/^(he|iw)([-_]|$)/i:new RegExp("^"+LGV()+"([-_]|$)","i")).test(v.lang)):[];
 const best=()=>he().sort((a,b)=>sc(b)-sc(a))[0], sc=v=>(/natural|enhanced|premium|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(v.default?1:0);
 const HELP='אין בטלפון קול בעברית. באנדרואיד: הגדרות, המרת טקסט לדיבור, ולהתקין עברית. באייפון: הגדרות, נגישות, תוכן מוקרא, קולות, עברית.';
