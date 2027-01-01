@@ -17,6 +17,7 @@ const IC={
  mute:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5M22 9.5l-5 5"/>'),
  say:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
  bell:S('<path d="M8.5 3h7l4 18h-15z"/><path d="M12 16 18 6M6 16h12"/>'),
+ ring:S('<path d="M6 10a6 6 0 0 1 12 0c0 5.5 2 7 2 7H4s2-1.500 2-7zM10 20.500a2.300 2.300 0 0 0 4 0"/>'),
  pill:S('<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9 9 6 6"/>'),
  mic:S('<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/>'),
  cam:S('<path d="M3 8a2 2 0 0 1 2-2h2.5L9 3.5h6L16.5 6H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>'),
@@ -680,7 +681,7 @@ const MSG={medic:'החשבון הזה הוא של חובש. לדף הניהול 
 const msg=j=>MSG[j.state]||MSG.err;
 const syncTx=()=>{const n=CLOUD.pending();return n?`${n===1?'אירוע אחד מחכה':n+' אירועים מחכים'} לעלות לענן. זה יקרה לבד כשתהיה קליטה.`:'הכל שמור בענן. אתה והמנהל רואים את האירועים.'};
 const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" ${at}></label>`;
-const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. נשמר גם מספר אקראי של הטלפון, כדי שהמנהל יוכל לחסום. למחיקת מידע פונים למנהל.</p></details>`;
+const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. נשמר גם מספר אקראי של הטלפון, כדי שהמנהל יוכל לחסום. המנהל מקבל התראה עם השם שלך כשאתה נכנס. למחיקת מידע פונים למנהל.</p></details>`;
 function login(neu=location.hash==='#konan'){
   cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];neu=neu===true&&!ADM&&!tok;
   if(!ADM&&!tok)mode(false);
@@ -708,6 +709,7 @@ function login(neu=location.hash==='#konan'){
 async function bye(){
   const n=ADM?0:CLOUD.pending();
   if(!confirm(n?`${n} אירועים עוד לא עלו לענן. הם יישמרו בטלפון ויעלו כשתיכנס שוב. לצאת?`:'לצאת מהחשבון?'))return;
+  if(ADM)await pushOff().catch(()=>{});
   await CLOUD.logout();login();
 }
 /* אירועים מלפני הכניסה: עולים לענן רק אם אישרו */
@@ -739,10 +741,38 @@ function boot(fresh){
 /* ---- מנהל ---- */
 let A=null, tab='all', fU='', fN=false;
 const nameOf=e=>{const u=A.users.find(x=>x.id===e.u);return u?u.name:'חובש שנמחק'};
+/* התראות למנהל: מופעלות פעם אחת בכל מכשיר. השליחה מהענן, גם כשהדף סגור */
+const VAPID='BDekGlFBYOrVRDIN8m68xq4_ZDpW2TSqQ1SyTdi08dIIyqpyJgII-6IjiWFY3i1wxv5HbbPWGla6F02kjuPJW_c', PK='kabalat-metupal:pushk';
+const pushOk='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushSub=async()=>{if(!pushOk)return null;const r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null};
+const pushKind=()=>{try{return localStorage.getItem(PK)==='new'?'new':'all'}catch{return 'all'}};
+const pushSave=s=>{const j=s.toJSON();return CLOUD.call('push',{endpoint:j.endpoint,keys:j.keys,kinds:pushKind()})};
+async function pushOff(){const s=await pushSub();if(s){await CLOUD.call('unpush',{endpoint:s.endpoint});await s.unsubscribe()}}
+async function pushCard(note=''){
+  const s=await pushSub().catch(()=>null),box=$('#pc');if(!box)return;
+  const on=s&&Notification.permission==='granted',ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  box.innerHTML=`<div class="card form push"><h3>${IC.ring} התראה כשכונן נכנס</h3>${!pushOk?`<p>${ios?'באייפון צריך קודם: כפתור השיתוף בספארי, "הוספה למסך הבית", ואז לפתוח את הניהול מהסמל החדש.':'הדפדפן הזה לא תומך בהתראות. לפתוח בכרום.'}</p>`
+    :on?`<p>פועלות במכשיר הזה, גם כשהדף סגור.</p><div class="seg" id="pk" role="group" aria-label="על מה להתריע"><button data-k="all" class="${pushKind()==='all'?'on':''}">כל כניסה</button><button data-k="new" class="${pushKind()==='new'?'on':''}">רק נרשמים חדשים</button></div><div class="row"><button class="btn" id="pt">בדיקה</button><button class="btn" id="po">כיבוי</button></div>`
+    :'<p>תקפוץ לך התראה עם שם הכונן, גם כשהדף סגור.</p><button class="btn acc" id="pn">הפעלת התראות</button>'}<p class="small" id="ps" role="status">${esc(note)}</p></div>`;
+  const say=t=>{if($('#ps'))$('#ps').textContent=t};
+  if($('#pn'))$('#pn').onclick=async()=>{
+    const b=$('#pn');b.disabled=true;
+    try{
+      if(await Notification.requestPermission()!=='granted'){b.disabled=false;say('ההתראות לא אושרו. אפשר לאשר אותן בהגדרות של הטלפון, באתר הזה.');return}
+      const r=await navigator.serviceWorker.ready,k=Uint8Array.from(atob(VAPID.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+      const n=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k}),j=await pushSave(n);
+      if(j.state!=='ok'){await n.unsubscribe();b.disabled=false;say(msg(j));return}
+      await CLOUD.call('pushtest',{endpoint:n.endpoint});pushCard('הופעלו. תוך כמה שניות תגיע התראת בדיקה.');
+    }catch{b.disabled=false;say('ההפעלה לא הצליחה. לנסות שוב.')}
+  };
+  $$('#pk button').forEach(b=>b.onclick=async()=>{const old=pushKind();localStorage.setItem(PK,b.dataset.k);const j=await pushSave(s);if(j.state!=='ok')localStorage.setItem(PK,old);pushCard(j.state==='ok'?'נשמר.':msg(j))});
+  if($('#pt'))$('#pt').onclick=async()=>{let j=await CLOUD.call('pushtest',{endpoint:s.endpoint});if(j.state==='bad'){j=await pushSave(s);if(j.state==='ok')j=await CLOUD.call('pushtest',{endpoint:s.endpoint})}say(j.state==='ok'?'נשלחה. היא תגיע תוך כמה שניות.':msg(j))};
+  if($('#po'))$('#po').onclick=async()=>{await pushOff();pushCard('ההתראות כבויות במכשיר הזה.')};
+}
 async function admin(keep){
   cur=null;if(!keep)A=null;
-  show('admin',`<div class="me"><span>שלום, ${esc(CLOUD.me.name)}</span><button id="bye">יציאה</button></div><h2>מקרים וחובשים</h2><div class="seg" id="tabs"><button data-t="all">מקרים</button><button data-t="sum">תמונה כללית</button><button data-t="med">חובשים</button></div><div id="ab" class="form"><p class="empty">טוען…</p></div>`);
-  $('#bye').onclick=bye;$$('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admDraw()});
+  show('admin',`<div class="me"><span>שלום, ${esc(CLOUD.me.name)}</span><button id="bye">יציאה</button></div><div id="pc"></div><h2>מקרים וחובשים</h2><div class="seg" id="tabs"><button data-t="all">מקרים</button><button data-t="sum">תמונה כללית</button><button data-t="med">חובשים</button></div><div id="ab" class="form"><p class="empty">טוען…</p></div>`);
+  pushCard();$('#bye').onclick=bye;$$('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;admDraw()});
   if(!A){const j=await CLOUD.call('all');if(here!=='admin')return;
     if(j.state==='out'){login();return}
     if(j.state!=='ok'){$('#ab').innerHTML=`<p class="alert">${esc(msg(j))}</p><button class="btn" id="re">לנסות שוב</button>`;$('#re').onclick=()=>admin();return}

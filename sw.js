@@ -1,4 +1,4 @@
-const CACHE='kabalat-metupal-v26';
+const CACHE='kabalat-metupal-v27';
 const SHELL=['./','index.html','nihul.html','nihul.json','nihul-180.png','nihul-192.png','nihul.svg','protocols.js','mda.js','app.js','drugs.js','metro.js','bayit.js','lang.js','voice.js','cloud.js','manifest.json','icon4.svg','icon4-180.png','icon4-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kabalat-metupal-')&&x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim()});
@@ -9,3 +9,8 @@ self.addEventListener('fetch',e=>{
     return r;
   }).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))));
 });
+/* התראה למנהל כשכונן נכנס */
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{}
+  e.waitUntil(self.registration.showNotification(d.title||'ניהול חובשים',{body:d.body||'',tag:d.tag||undefined,renotify:!!d.tag,icon:'nihul-192.png',lang:'he',dir:'rtl'}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(w=>{const c=w.find(x=>x.url.includes('/nihul.html'));return c?c.focus():self.clients.openWindow('nihul.html')}))});

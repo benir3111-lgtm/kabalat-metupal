@@ -53,8 +53,10 @@ async function flush(){
 }
 api.flush=flush;
 /* מביא את האירועים מהענן, בלי לדרוס מה שעוד לא עלה */
+let pulled=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!ADM&&!out&&pulled&&Date.now()-pulled>31*60e3)api.pull()});
 api.pull=async()=>{
-  if(!me)return;const who=me.id,j=await call('mine');if(j.state!=='ok'||!me||me.id!==who){api.onchange();return}
+  if(!me)return;pulled=Date.now();const who=me.id,j=await call('mine');if(j.state!=='ok'||!me||me.id!==who){api.onchange();return}
   const wait=q(),a=get(api.key(),[]);
   j.events.map(api.norm).forEach(e=>{const i=a.findIndex(x=>x.id===e.id);if(wait[e.id]){if(i>=0)a[i].rv=e.rv;return}if(i<0)a.push(e);else a[i]=e});
   a.sort((x,y)=>y.t-x.t);put(api.key(),a);api.onchange();
