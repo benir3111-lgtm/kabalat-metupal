@@ -82,7 +82,7 @@ G.speak=s=>{
   return s.replace(/[()«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').trim();
 };
 const load=l=>l==='he'||(window.I18N||{})[l]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='lang-'+l+'.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)});
-function ui(){const b=document.getElementById('lgC');if(!b)return;b.textContent=LN[sel][1];const s=document.getElementById('lgS');s.value=sel;document.getElementById('lgB').setAttribute('aria-label',G.t('בחירת שפה')+': '+LN[sel][0]);
+function ui(){const b=document.getElementById('lgC');if(!b)return;b.textContent=LN[sel][0];const s=document.getElementById('lgS');s.value=sel;document.getElementById('lgB').setAttribute('aria-label',G.t('בחירת שפה')+': '+LN[sel][0]);
   document.querySelectorAll('#lgL button').forEach(x=>x.setAttribute('aria-current',x.dataset.l===sel))}
 G.set=async l=>{
   try{await Promise.all(need(l).map(load))}catch{ui();return false}
