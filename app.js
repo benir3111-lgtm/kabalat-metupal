@@ -195,6 +195,35 @@ const back=(tx)=>`<button class="back" id="bk">${IC.back} ${tx}</button>`;
 /* ---- בית ---- */
 const MON={ינואר:1,פברואר:2,מרץ:3,אפריל:4,מאי:5,יוני:6,יולי:7,אוגוסט:8,ספטמבר:9,אוקטובר:10,נובמבר:11,דצמבר:12};
 const dnum=s=>{const m=String(s).match(/(\d+)\s+ב(\S+)\s+(\d{4})/);return m?+m[3]*1e4+(MON[m[2]]||0)*100+ +m[1]:0};
+/* ---- מצב בית: בלי כניסה, בלי ענן, שום דבר לא נשמר ---- */
+const LAY='kabalat-metupal:bayit', lay=()=>{try{return localStorage.getItem(LAY)==='1'}catch{return false}};
+const setLay=v=>{try{v?localStorage.setItem(LAY,'1'):localStorage.removeItem(LAY)}catch{}mode(v)};
+function mode(v){const s=$('header h1 small');if(s&&!ADM)s.textContent=v?'לבית':'לחובש';if(METRO.lay!==v){METRO.stop();METRO.lay=v;METRO.mode=v?'0':'30'}}
+const sos=()=>`<div class="row"><a class="btn call" href="tel:1221">${IC.phone}<span>מוקד 1221</span></a><a class="btn call" href="tel:101">${IC.phone}<span>אמבולנס 101</span></a></div>`;
+function house(){
+  cur=null;setLay(true);
+  show('house',`<div><p class="hero">עזרה ראשונה <em>בבית.</em></p><p class="sub" style="margin-top:8px">קודם מתקשרים. אחר כך בוחרים מה קרה, ועושים צעד אחרי צעד.</p></div>
+    ${sos()}
+    <div class="stop">לפני שניגשים, בודקים שאין סכנה: אש, גז, חשמל או תנועה.</div>
+    <h3 style="margin:0">מה קרה?</h3>
+    <div class="lay">${BAYIT.map((x,i)=>`<button class="btn${x.hot?' hot':''}" data-i="${i}">${esc(x.t)}</button>`).join('')}</div>
+    <button class="btn" id="met" style="flex:none">${IC.bell} מטרונום להחייאה</button>
+    <p class="small">עובד גם בלי קליטה, אחרי שנפתח פעם אחת. שום דבר לא נשמר ולא נשלח. ההנחיות לפי גופי רפואה רשמיים בבריטניה ובארצות הברית. המקור כתוב בכל מקרה. הן לא מחליפות מוקד חירום, קורס עזרה ראשונה או רופא. אם המוקד אומר אחרת, עושים מה שהמוקד אומר.</p>
+    <button class="link" id="med">כניסה לחובשים</button>`);
+  $$('.lay button').forEach(b=>b.onclick=()=>layGuide(+b.dataset.i));
+  $('#met').onclick=()=>{show('layMet',`${back('לכל המקרים')}${sos()}${METRO.html()}<div class="card guide"><p style="margin:0">לוחצים במרכז החזה, לחיצה אחת בכל צליל, בלי לעצור.</p></div>`);$('#bk').onclick=house;METRO.bind()};
+  $('#med').onclick=()=>{setLay(false);login()};
+}
+function layGuide(i){
+  const x=BAYIT[i];
+  show('lay',`${back('לכל המקרים')}<h2>${esc(x.t)}</h2>${sos()}<p class="sub"><b>איך מזהים:</b> ${esc(x.q)}</p>${sayBtn()}
+    <div class="card guide mda"><h3>מה עושים</h3><ol>${x.s.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol><div class="stop">${esc(x.n)}</div></div>${x.m?METRO.html():''}
+    <details class="card guide"><summary>מאיפה ההנחיות</summary>${x.r.map(r=>`<a class="src" target="_blank" rel="noopener" href="${esc(r[1])}">${esc(r[0])}</a>`).join('')}</details>
+    <p class="small">לא מחליף מוקד חירום, קורס או רופא. אם המוקד אומר אחרת, עושים מה שהמוקד אומר.</p>`);
+  if(x.m)METRO.bind();
+  const list=()=>{const li=$$('.mda ol li');return [...li.map((e,n)=>({text:'שלב '+(n+1)+'. '+e.innerText,label:'שלב '+(n+1)+' מתוך '+li.length,el:e,gap:900})),{text:'חשוב. '+x.n,label:'חשוב',el:$('.mda .stop')}]};
+  sayBind(list);$('#bk').onclick=house;if(VOICE.auto)VOICE.start(list());
+}
 function home(){
   if(ADM){admin();return}
   cur=null;dropPhotos();draftClear();
@@ -654,7 +683,8 @@ const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" 
 const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. למחיקת מידע פונים למנהל.</p></details>`;
 function login(){
   cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];
-  show('login',`<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':ADM?'כניסת <em>מנהל.</em>':'כניסה <em>לחובשים.</em>'}</p>
+  if(!ADM&&!tok)mode(false);
+  show('login',`${tok||ADM?'':`<button class="big" id="lay">${IC.heart} עזרה ראשונה בבית, בלי קוד</button><p class="sub or">או כניסה לחובשים</p>`}<div><p class="hero">${tok?'פתיחת חשבון <em>מנהל.</em>':ADM?'כניסת <em>מנהל.</em>':'כניסה <em>לחובשים.</em>'}</p>
     <p class="sub" style="margin-top:8px">${tok?'בוחרים שם, קוד כונן וסיסמה. הקישור עובד פעם אחת.':ADM?'שם, קוד כונן וסיסמת המנהל.':'השם וקוד הכונן שהמנהל רשם לך. נכנסים פעם אחת, והטלפון זוכר.'}</p></div>
     <form class="form" id="lf">${fld('ln','שם משתמש','autocomplete="username" maxlength="40" required')}
       ${fld('lc','קוד כונן','inputmode="numeric" pattern="[0-9]{2,10}" maxlength="10" autocomplete="off" required')}
@@ -662,6 +692,7 @@ function login(){
       <p class="alert hidden" id="le" role="alert"></p>
       <button class="big" id="lb">${tok?'פתיחת החשבון':'כניסה'}</button></form>${PRIV}
     <p class="small">${ADM?'':'אין לך קוד? לפנות למנהל. '}כלי עזר פרטי, לא אפליקציה רשמית.</p>`);
+  if($('#lay'))$('#lay').onclick=house;
   $('#lf').onsubmit=async ev=>{
     ev.preventDefault();const b=$('#lb'),e=$('#le');b.disabled=true;e.classList.add('hidden');
     const p={name:$('#ln').value,code:$('#lc').value,pass:$('#lp').value};
@@ -688,7 +719,9 @@ function adopt(){
 }
 function boot(fresh){
   const h=location.hash;if(!ADM&&h.startsWith('#setup=')){location.replace('nihul.html'+h);return}
-  if(!CLOUD.me||h.startsWith('#setup=')){login();return}
+  if(!ADM&&h==='#bayit'&&(!CLOUD.me||CLOUD.out)){house();return}
+  if(!CLOUD.me||h.startsWith('#setup=')){if(!ADM&&!CLOUD.me&&lay())house();else login();return}
+  if(!ADM)setLay(false);
   if(ADM){admin();return}
   KEY=CLOUD.key();
   if(fresh||localStorage.getItem(CLOUD.legacy))adopt();

@@ -42,7 +42,7 @@ function frame(){
     $('#mErr').classList.toggle('hidden',ctx.state==='running');
   }
   const b=$('#mBar');b.classList.toggle('hidden',!!num);
-  if(!num)$('#mBarT').textContent=Date.now()<swapUntil?'להחליף מעסה, לבדוק דופק':'מטרונום '+M.bpm+' · '+tm;
+  if(!num)$('#mBarT').textContent=Date.now()<swapUntil?(M.lay?'להתחלף עם מישהו':'להחליף מעסה, לבדוק דופק'):'מטרונום '+M.bpm+' · '+tm;
   raf=requestAnimationFrame(frame);
 }
 async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch{}}
@@ -71,11 +71,11 @@ function ui(){
 M.html=()=>`<div class="card metro"><h3>מטרונום להחייאה</h3>
   <button id="mGo"><b id="mNum">${M.bpm}</b><span id="mTx"></span></button>
   <p id="mTime" class="status"></p>
-  <div id="mSwap" class="alert hidden" role="alert">2 דקות. להחליף מעסה ולבדוק דופק.</div>
+  <div id="mSwap" class="alert hidden" role="alert">${M.lay?'2 דקות. יש עוד מישהו? מתחלפים מהר וממשיכים ללחוץ.':'2 דקות. להחליף מעסה ולבדוק דופק.'}</div>
   <div id="mErr" class="alert w hidden">אין צליל. לעצור ולהפעיל שוב.</div>
   <div class="seg" id="mBpm" role="group" aria-label="קצב">${[100,110,120].map(v=>`<button data-v="${v}">${v}</button>`).join('')}</div>
-  <div class="seg" id="mMode" role="group" aria-label="יחס עיסויים והנשמות"><button data-v="30">30:2</button><button data-v="15">15:2</button><button data-v="0">רצוף</button></div>
-  <p class="small">15:2 רק לילד או לתינוק, כשיש שני מטפלים. להגביר את הטלפון ולהוציא ממצב שקט.</p></div>`;
+  <div class="seg${M.lay?' hidden':''}" id="mMode" role="group" aria-label="יחס עיסויים והנשמות"><button data-v="30">30:2</button><button data-v="15">15:2</button><button data-v="0">רצוף</button></div>
+  <p class="small">${M.lay?'':'15:2 רק לילד או לתינוק, כשיש שני מטפלים. '}להגביר את הטלפון ולהוציא ממצב שקט.</p></div>`;
 M.bind=()=>{
   $('#mGo').onclick=()=>M.on?M.stop():M.start();
   document.querySelectorAll('#mBpm button').forEach(b=>b.onclick=()=>{M.bpm=+b.dataset.v;reset();ui()});
