@@ -4,6 +4,8 @@ const K='kabalat-metupal:lang', H=/[א-ת]/;
 const LN={he:['עברית','עב','he-IL'],en:['English','EN','en-US'],ar:['العربية','ع','ar-SA'],ru:['Русский','RU','ru-RU'],fr:['Français','FR','fr-FR'],am:['አማርኛ','አማ','am-ET'],es:['Español','ES','es-ES'],uk:['Українська','UK','uk-UA'],ro:['Română','RO','ro-RO'],yi:['אידיש','איד','yi'],tl:['Filipino','TL','fil-PH'],th:['ไทย','TH','th-TH'],hi:['हिन्दी','HI','hi-IN']};
 /* שפות שתורגם בהן רק החלק לבית. מסכי החובש עוברים בשלמותם, עם הקול והכיוון, לשפה שכבר נבדקה */
 const PART={ro:'en',tl:'en',th:'en',hi:'en',am:'he',yi:'he'}, HOME=/^(login|house|lay|layMet)$/;
+/* שם כל שפה בעברית, בקטן ליד השם שלה */
+const HE={en:'אנגלית',ar:'ערבית',ru:'רוסית',fr:'צרפתית',am:'אמהרית',es:'ספרדית',uk:'אוקראינית',ro:'רומנית',yi:'יידיש',tl:'פיליפינית',th:'תאית',hi:'הינדי'};
 let sel='he',scr='login',cur='he',D=null,R=[],memo=new Map(),outs=new Set();
 const G=window.LG={miss:new Set(),names:LN};
 try{const v=localStorage.getItem(K);if(LN[v])sel=v}catch{}
@@ -80,7 +82,8 @@ G.speak=s=>{
   return s.replace(/[()«»"]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.])/g,'$1').trim();
 };
 const load=l=>l==='he'||(window.I18N||{})[l]?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='lang-'+l+'.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)});
-function ui(){const b=document.getElementById('lgC');if(!b)return;b.textContent=LN[sel][1];const s=document.getElementById('lgS');s.value=sel;s.setAttribute('aria-label',({he:'בחירת שפה'})[cur]||G.t('בחירת שפה'))}
+function ui(){const b=document.getElementById('lgC');if(!b)return;b.textContent=LN[sel][1];const s=document.getElementById('lgS');s.value=sel;document.getElementById('lgB').setAttribute('aria-label',G.t('בחירת שפה')+': '+LN[sel][0]);
+  document.querySelectorAll('#lgL button').forEach(x=>x.setAttribute('aria-current',x.dataset.l===sel))}
 G.set=async l=>{
   try{await Promise.all(need(l).map(load))}catch{ui();return false}
   if(window.VOICE)VOICE.stop();
@@ -96,6 +99,11 @@ if(sel!=='he'&&document.readyState==='loading')need(sel).forEach(l=>document.wri
 G.init=()=>{
   use(eff());const s=document.getElementById('lgS');
   s.innerHTML=Object.keys(LN).map(k=>`<option value="${k}" lang="${k}">${LN[k][0]}</option>`).join('');s.onchange=()=>G.set(s.value);
+  const d=document.getElementById('lgD'),L=document.getElementById('lgL');
+  L.innerHTML=Object.keys(LN).map(k=>`<button type="button" data-l="${k}"><span lang="${k}">${LN[k][0]}</span>${HE[k]?`<small lang="he">${HE[k]}</small>`:''}</button>`).join('');
+  L.onclick=e=>{const b=e.target.closest('button');if(b){d.close();G.set(b.dataset.l)}};
+  document.getElementById('lgB').onclick=()=>{d.showModal();const b=L.querySelector('[aria-current=true]');if(b){b.focus();b.scrollIntoView({block:'nearest'})}};
+  document.getElementById('lgX').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};
   ob.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:AT});
   if(D)walk(document.body);ui();
 };
