@@ -239,6 +239,7 @@ function home(){
       <button class="tile" id="t1">${IC.mic}הקלטת מקרה</button>
       <button class="tile" id="t2">${IC.cam}צילום מדדים</button>
       <button class="tile" id="t3">${IC.heart}פרוטוקולים</button></div>
+    <button class="btn acc" id="inj" style="flex:none">${IC.cam} צילום פצוע וטיפול</button>
     <div class="row"><button class="btn" id="met">${IC.bell} מטרונום</button><button class="btn" id="drg">${IC.pill} תרופות</button></div>
     <button class="btn" id="pry" style="flex:none">${IC.candle} תפילה ליציאת נשמה</button>
     <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
@@ -249,7 +250,7 @@ function home(){
   $('#go').onclick=()=>start();$('#bye').onclick=bye;
   $('#t1').onclick=()=>start(micToggle);
   $('#t2').onclick=()=>start(()=>$('#file').click());
-  $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#pry').onclick=prayer;$('#hist').onclick=history;$('#lib').onclick=library;
+  $('#inj').onclick=()=>start(injury);$('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#pry').onclick=prayer;$('#hist').onclick=history;$('#lib').onclick=library;
 }
 
 /* ---- לפני האירוע: בטיחות, ואז משטרה וכבאות. בסוף: חוסן ---- */
@@ -379,7 +380,9 @@ function event(){
         <div class="seg" id="sex"><button data-s="ז">זכר</button><button data-s="נ">נקבה</button></div></div></div>
     <div class="card"><h3>מה המקרה?</h3><p class="small" id="catT"></p>
       <div class="cases" id="cases">${CASES.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
-    <div class="card"><h3>צילום</h3><p class="small" style="margin:4px 0 10px">מוניטור, פצע או תרופות. התמונות לא נשמרות באפליקציה, ונמחקות בסיום האירוע. את המספרים מקלידים.</p>
+    <div class="card"><h3>צילום פצוע</h3><p class="small" style="margin:4px 0 10px">מצלמים את הפציעה, בוחרים מה רואים ומקבלים טיפול.</p>
+      <button class="btn acc" id="inj" style="width:100%">${IC.cam} צילום פצוע וטיפול</button></div>
+    <div class="card"><h3>צילום אחר</h3><p class="small" style="margin:4px 0 10px">מוניטור או תרופות. התמונות לא נשמרות באפליקציה, ונמחקות בסיום האירוע. את המספרים מקלידים.</p>
       <button class="btn" id="cam" style="width:100%">${IC.cam} צילום</button><input id="file" type="file" accept="image/*" capture="environment" multiple hidden>
       <div class="photos" id="ph" style="margin-top:12px"></div></div>
     <button class="big" id="guide">${IC.bolt} איך לטפל?</button>`);
@@ -401,7 +404,7 @@ function event(){
   $$('#unit button').forEach(b=>b.onclick=()=>{cur.ageUnit=b.dataset.u;cur.manAge=true;draft();paint()});
   $$('#sex button').forEach(b=>b.onclick=()=>{cur.sex=cur.sex===b.dataset.s?'':b.dataset.s;cur.manSex=true;draft();paint()});
   $$('#cases button').forEach(b=>b.onclick=()=>{cur.cat=cur.cat===b.dataset.c?'':b.dataset.c;cur.manCat=true;draft();paint()});
-  $('#cam').onclick=()=>$('#file').click();
+  $('#inj').onclick=injury;$('#cam').onclick=()=>$('#file').click();
   $('#file').onchange=e=>{[...e.target.files].forEach(f=>photos.push({f,url:URL.createObjectURL(f)}));e.target.value='';drawPhotos()};
   $('#guide').onclick=toGuide;
 }
@@ -409,6 +412,67 @@ function drawPhotos(){
   const p=$('#ph');if(!p)return;
   p.innerHTML=photos.map((x,i)=>`<button data-i="${i}" aria-label="הגדלת תמונה ${i+1}"><img src="${x.url}" alt="תמונה ${i+1}"></button>`).join('');
   $$('#ph button').forEach(b=>b.onclick=()=>{const d=document.createElement('button');d.className='full';d.setAttribute('aria-label','סגירת התמונה');d.innerHTML=`<img src="${photos[b.dataset.i].url}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d);d.focus()});
+}
+
+/* ---- צילום פצוע: התמונה נשארת בטלפון, הסריקה מציעה, החובש קובע ---- */
+const SKEY='kabalat-metupal:scan';
+function injury(){
+  const e=cur;let ph=photos.find(p=>p.inj),run=0;
+  show('injury',`${back('חזרה לאירוע')}<h2>צילום פצוע</h2>
+    <div class="alert">דימום חזק, אין נשימה או אין הכרה? קודם מטפלים, אחר כך מצלמים.</div>
+    <div class="row"><button class="btn acc" id="ic">${IC.cam} צילום</button><button class="btn" id="ig">מהגלריה</button></div>
+    <input id="if1" type="file" accept="image/*" capture="environment" hidden><input id="if2" type="file" accept="image/*" hidden>
+    <p class="small">מצלמים מקרוב, באור טוב, רק את הפציעה ובלי פנים. התמונה נשארת בטלפון ונמחקת בסיום האירוע. היא יוצאת רק אם שולחים אותה בוואטסאפ.</p>
+    <div id="ip"></div><div id="is" role="status"></div>
+    <div class="card"><h3>מה רואים?</h3><p class="small" id="it" style="margin:4px 0 0">בוחרים סוג פציעה, ומקבלים את הטיפול.</p><div class="cases" id="ik"></div></div>`);
+  const draw=top=>{const t=top||[];
+    $('#it').textContent=t.length?'הסריקה מציעה את המסומנים. זה ניחוש: בבדיקה שלנו היא פספסה בערך אחת מכל חמש פציעות. היא לא מזהה הכשה, עקיצה, נשיכה, קטיעה או פגיעת ראש, חזה ובטן. אתה קובע לפי מה שאתה רואה.':'בוחרים סוג פציעה, ומקבלים את הטיפול.';
+    $('#ik').innerHTML=[...t.map(k=>PETZA.find(x=>x.k===k)),...PETZA.filter(x=>!t.includes(x.k))].map(x=>`<button data-k="${x.k}" class="${t.includes(x.k)?'sug':''}">${esc(x.t)}${t.includes(x.k)?'<small> הצעה</small>':''}</button>`).join('');
+    $$('#ik button').forEach(b=>b.onclick=()=>injGuide(b.dataset.k))};
+  const say=h=>{const s=$('#is');if(s)s.innerHTML=h};
+  const scan=async()=>{
+    if(!ph)return;const me=++run;
+    if(!SCAN.able()){say('<p class="small">הטלפון הזה לא תומך בסריקה. בוחרים למטה מה רואים.</p>');return}
+    if(!await SCAN.ready()){if(me!==run||here!=='injury')return;offer();return}
+    say('<div class="alert w">סורק את התמונה…</div>');
+    try{const r=await SCAN.run(ph.f);if(me!==run||here!=='injury')return;
+      const t=scanPick(r);say(t.length?'':'<p class="small">הסריקה לא זיהתה פציעה ברורה. בוחרים למטה מה רואים.</p>');draw(t)}
+    catch{if(me===run&&here==='injury')say('<p class="small">הסריקה לא הצליחה. בוחרים למטה מה רואים.</p>')}
+  };
+  const offer=()=>{
+    if(localStorage.getItem(SKEY)==='no'){say('<button class="link" id="sy">הפעלת סריקה אוטומטית</button>');$('#sy').onclick=()=>{localStorage.removeItem(SKEY);offer()};return}
+    say(`<div class="card"><h3>להפעיל סריקה?</h3><p class="small" style="margin:4px 0 12px">הטלפון ינחש מה סוג הפציעה. צריך הורדה חד־פעמית של ${SCAN.mb} מגה, ועדיף ברשת אלחוטית. אחר כך זה עובד גם בלי קליטה. התמונות לא נשלחות.</p>
+      <div class="row"><button class="btn acc" id="sy">להוריד</button><button class="btn" id="sn">לא עכשיו</button></div></div>`);
+    $('#sn').onclick=()=>{localStorage.setItem(SKEY,'no');offer()};
+    $('#sy').onclick=async()=>{
+      say('<div class="card"><h3>מוריד את הסריקה</h3><p class="small" style="margin:4px 0 8px">אפשר להמשיך לבחור ולטפל בינתיים.</p><progress id="sp" max="1" value="0" style="width:100%;height:18px"></progress></div>');
+      try{await SCAN.get(v=>{const p=$('#sp');if(p)p.value=v});if(here==='injury')scan()}
+      catch{if(here==='injury'){say('<div class="alert w">ההורדה לא הושלמה. בודקים קליטה ומקום פנוי בטלפון, ומנסים שוב.</div><button class="btn" id="sr" style="width:100%;margin-top:10px">לנסות שוב</button>');$('#sr').onclick=offer}}
+    }};
+  const pic=()=>{$('#ip').innerHTML=ph?`<img class="injp" src="${ph.url}" alt="תמונת הפציעה">`:''};
+  const take=ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;photos.filter(p=>p.inj).forEach(p=>URL.revokeObjectURL(p.url));photos=photos.filter(p=>!p.inj);ph={f,url:URL.createObjectURL(f),inj:1};photos.push(ph);pic();draw();scan()};
+  $('#bk').onclick=event;$('#ic').onclick=()=>$('#if1').click();$('#ig').onclick=()=>$('#if2').click();$('#if1').onchange=$('#if2').onchange=take;
+  pic();draw();scan();draft();
+}
+/* מציעים עד 3 סוגים. כשהכי סביר הוא "לא פציעה", לא מציעים כלום */
+function scanPick(r){if(!r.length||r[0].k==='none')return [];const o=[];for(const x of r){for(const k of (SCANHEAD.m[x.k]||[]))if(!o.includes(k))o.push(k);if(o.length>=3)break}return o.slice(0,4)}
+function injHtml(x){
+  const m=x.m?{...MDA[x.m[0]][x.m[1]]}:x,card=(t,y)=>`<div class="card guide mda"><h3>${esc(t)}</h3><ol>${y.s.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>${y.n?`<div class="stop">${esc(y.n)}</div>`:''}
+    ${y.b?`<p class="src" style="margin:10px 0 0">ספר "רפואת חירום לחובש", עמודים ${y.b}</p>`:''}
+    ${y.r?`<a class="src" target="_blank" rel="noopener" href="${esc(y.r[1])}">${esc(y.r[0])}</a>`:''}
+    ${y.p?`<a class="src" target="_blank" rel="noopener" href="${MDA_URL}#page=${y.p}">אוגדן פרוטוקולים לחובשים, 2016, עמוד ${y.p}</a>`:''}
+    ${y.u?`<a class="src" target="_blank" rel="noopener" href="${esc(encodeURI(MDA24_URL))}">אוגדן פרוטוקולים לנט"ן, אפריל 2024, עמוד ${y.u}</a>`:''}</div>`;
+  return card('מה עושים',m)+(x.x?card(x.x.t,x.x):'')+(x.c==='הכשה או עקיצה'||x.c==='כוויה'?'':card('בכל פציעה: נפגע טראומה',MDA['פציעה ודימום'][0]));
+}
+function injGuide(k){
+  const x=PETZA.find(y=>y.k===k),e=cur,ph=photos.find(p=>p.inj);
+  e.note=((e.note||'').replace(/(^|\n)סוג הפציעה: [^\n]*/g,'').trim()+'\nסוג הפציעה: '+x.t).trim();if(!e.manCat){e.cat=x.c;e.manCat=true}store();draft();
+  show('injGuide',`${back('לבחירת סוג הפציעה')}<h2>${esc(x.t)}</h2>${ph?`<img class="injp" src="${ph.url}" alt="תמונת הפציעה">`:''}${sayBtn()}${injHtml(x)}
+    <div class="stop">התמונה לא מראה דימום פנימי או פגיעה בצוואר. בודקים הכרה, נשימה ודופק, ומחפשים עוד פציעות.</div>
+    <div class="row"><a class="btn call" href="tel:1221">${IC.phone}<span>מוקד 1221</span></a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div>
+    <button class="big" id="ev">${IC.heart} מדדים והמשך האירוע</button>`);
+  sayBind(()=>speech());$('#bk').onclick=injury;$('#wa').onclick=()=>share(e);$('#ev').onclick=event;
+  if(VOICE.auto)VOICE.start(speech());
 }
 
 /* ---- הנחיה ---- */
@@ -681,7 +745,7 @@ const MSG={medic:'החשבון הזה הוא של חובש. לדף הניהול 
 const msg=j=>MSG[j.state]||MSG.err;
 const syncTx=()=>{const n=CLOUD.pending();return n?`${n===1?'אירוע אחד מחכה':n+' אירועים מחכים'} לעלות לענן. זה יקרה לבד כשתהיה קליטה.`:'הכל שמור בענן. אתה והמנהל רואים את האירועים.'};
 const fld=(id,tx,at)=>`<label class="fld">${tx}<input class="search" id="${id}" ${at}></label>`;
-const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. נשמר גם מספר אקראי של הטלפון, כדי שהמנהל יוכל לחסום. המנהל מקבל התראה עם השם שלך כשאתה נכנס. למחיקת מידע פונים למנהל.</p></details>`;
+const PRIV=`<details><summary>מה נשמר ומי רואה</summary><p class="small" style="margin-top:6px">נשמרים בענן: השם שלך, גיל ומין של המטופל, סוג המקרה, מה שנאמר, המדדים, המשוב שלך והערות המנהל. המנהל רואה את כל האירועים. חובשים אחרים לא רואים. תמונות לא נשמרות. סריקת פציעה נעשית בתוך הטלפון, והתמונה לא נשלחת. לא אומרים ולא כותבים שם, תעודת זהות, כתובת או טלפון של מטופל. מספרים ארוכים נמחקים לבד, אבל שמות לא. נשמר גם מספר אקראי של הטלפון, כדי שהמנהל יוכל לחסום. המנהל מקבל התראה עם השם שלך כשאתה נכנס. למחיקת מידע פונים למנהל.</p></details>`;
 function login(neu=location.hash==='#konan'){
   cur=null;const tok=(location.hash.match(/^#setup=([\w-]{20,80})$/)||[])[1];neu=neu===true&&!ADM&&!tok;
   if(!ADM&&!tok)mode(false);
