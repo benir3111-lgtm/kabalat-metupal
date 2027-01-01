@@ -1,5 +1,5 @@
-const CACHE='kabalat-metupal-v28';
-const SHELL=['./','index.html','nihul.html','nihul.json','nihul-180.png','nihul-192.png','nihul.svg','protocols.js','mda.js','app.js','drugs.js','metro.js','bayit.js','petza.js','scan-head.js','scan.js','lang.js','voice.js','cloud.js','manifest.json','icon4.svg','icon4-180.png','icon4-192.png'];
+const CACHE='kabalat-metupal-v29';
+const SHELL=['./','index.html','nihul.html','nihul.json','nihul-180.png','nihul-192.png','nihul.svg','protocols.js','mda.js','app.js','drugs.js','metro.js','bayit.js','petza.js','scan-head.js','scan.js','lang.js','i18n.js','lang-en.js','lang-ar.js','lang-ru.js','lang-fr.js','voice.js','cloud.js','manifest.json','icon4.svg','icon4-180.png','icon4-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kabalat-metupal-')&&x!==CACHE).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

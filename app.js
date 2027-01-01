@@ -34,6 +34,8 @@ const IC={
 
 
 /* ---- טווחים כלליים לפי גיל (עזר בלבד, לא פרוטוקול) ---- */
+/* שפות: בדף הניהול אין תרגום */
+const LGX=window.LG||{t:x=>x,flush(){},find:()=>false};
 const years=e=>e.age==null?null:(e.ageUnit==='m'?e.age/12:e.age);
 function hrRange(y){
   if(y==null) return [60,100];
@@ -222,7 +224,7 @@ function layGuide(i){
     <details class="card guide"><summary>מאיפה ההנחיות</summary>${x.r.map(r=>`<a class="src" target="_blank" rel="noopener" href="${esc(r[1])}">${esc(r[0])}</a>`).join('')}</details>
     <p class="small">לא מחליף מוקד חירום, קורס או רופא. אם המוקד אומר אחרת, עושים מה שהמוקד אומר.</p>`);
   if(x.m)METRO.bind();
-  const list=()=>{const li=$$('.mda ol li');return [...li.map((e,n)=>({text:'שלב '+(n+1)+'. '+e.innerText,label:'שלב '+(n+1)+' מתוך '+li.length,el:e,gap:900})),{text:'חשוב. '+x.n,label:'חשוב',el:$('.mda .stop')}]};
+  const list=()=>{LGX.flush();const li=$$('.mda ol li');return [...li.map((e,n)=>({text:'שלב '+(n+1)+'. '+e.innerText,label:'שלב '+(n+1)+' מתוך '+li.length,el:e,gap:900})),{text:'חשוב. '+x.n,label:'חשוב',el:$('.mda .stop')}]};
   sayBind(list);$('#bk').onclick=house;if(VOICE.auto)VOICE.start(list());
 }
 function home(){
@@ -370,7 +372,7 @@ function event(){
     <h2>${n>1?'מדידה '+n:'ספר מה קורה'}</h2>
     <button class="mic" id="mic" aria-label="התחלת הקלטה">${IC.mic}</button>
     <p class="status" id="status" role="status">לוחצים ומדברים: מה קרה, בן כמה, מה המדדים</p>
-    <textarea id="story" aria-label="הסיפור" placeholder="לדוגמה: גבר בן 62, כאב בחזה, דופק 118, לחץ דם 95 על 60, סטורציה 92">${esc(cur.note)}</textarea>
+    <textarea id="story" dir="auto" aria-label="הסיפור" placeholder="לדוגמה: גבר בן 62, כאב בחזה, דופק 118, לחץ דם 95 על 60, סטורציה 92">${esc(cur.note)}</textarea>
     <p class="small">אפשר לתקן בדיבור: "דופק 108" מחליף את המספר הקודם. בלי שמות ובלי תעודת זהות. זיהוי הדיבור נעשה דרך הדפדפן וצריך אינטרנט.</p>
     <div class="card" id="anam"></div>
     <div class="card"><h3>מדדים</h3><p class="small">נקלטים מהדיבור. לבדוק שהם נכונים.</p>
@@ -499,6 +501,7 @@ function alertHtml(e){
 }
 /* מה מקריאים: מה נקלט, אזהרות, ואז הטיפול שלב אחרי שלב */
 function speech(e){
+  LGX.flush();
   const L=[],q=$('#view'),card=q.querySelector('.mda');
   /* בהחייאה ובחנק אין זמן: ישר לטיפול */
   if(e&&!['החייאה','חנק'].includes(e.cat)){
@@ -574,7 +577,7 @@ function evHtml(e){return `<div class="card"><div class="sr"><b>תאריך</b><s
       <div class="sr"><b>מטופל</b><span>${ageTxt(e)}${e.sex?' · '+(e.sex==='ז'?'זכר':'נקבה'):''}</span></div>
       <div class="sr"><b>המקרה</b><span>${esc(e.cat||'לא צוין')}</span></div>
       ${callsTx(e)?`<div class="sr"><b>נלחץ חיוג</b><span>${callsTx(e)}</span></div>`:''}
-      ${e.note?`<div class="sr" style="display:block"><b>מה שנאמר</b><br>${esc(e.note)}</div>`:''}</div>
+      ${e.note?`<div class="sr" style="display:block"><b>מה שנאמר</b><br><span translate="no" dir="auto" style="white-space:pre-wrap">${esc(e.note)}</span></div>`:''}</div>
     ${anamOf(e).rows.length>2?`<div class="card">${anamHtml(e)}</div>`:''}
     ${e.vitals.map((v,i)=>`<div class="card"><h3>${e.vitals.length>1?'מדידה '+(i+1):'מדדים'} · ${fmtTime(v.t)}</h3>
       ${VIT.filter(x=>x[2](v)!=null).map(x=>{const f=x[3](v,e);return `<div class="sr"><b>${x[1]}</b><span class="${f?f.lv:''}">${x[2](v)}${f&&f.lv!=='ok'?' · '+esc(f.tx):''}</span></div>`}).join('')||'<p class="small">לא נמדדו</p>'}</div>`).join('')}`}
@@ -583,7 +586,7 @@ function summary(fromHistory){
   show('summary',`${back(fromHistory?'לכל האירועים':'חזרה להנחיה')}<h2>סיכום אירוע</h2>
     ${fromHistory||e.noHosen?'':`<div class="card" id="hz"><h3>צריך חוסן?</h3><p class="small" style="margin:4px 0 12px">סיוע נפשי ראשוני למשפחה, לעדים או לצוות אחרי אירוע קשה. החיוג הוא למוקד 1221, ומבקשים את יחידת החוסן.</p>
       <div class="row">${dial('hosen','כן, לחייג','acc')}<button class="btn" id="hzNo">לא צריך</button></div></div>`}
-    ${e.rv?`<div class="alert w"><b>הערה מהמנהל</b><div style="white-space:pre-wrap">${esc(e.rv)}</div></div>`:''}
+    ${e.rv?`<div class="alert w"><b>הערה מהמנהל</b><div translate="no" dir="auto" style="white-space:pre-wrap">${esc(e.rv)}</div></div>`:''}
     ${evHtml(e)}
     <div class="card"><h3>ההנחיה התאימה למקרה?</h3><p class="small">המנהל רואה את התשובה, כדי לשפר.</p>
       <div class="seg" id="fbS" style="margin-top:8px"><button data-v="1">כן</button><button data-v="0">לא</button></div>
@@ -613,7 +616,7 @@ function protocols(){
   show('protocols',`${back('לדף הבית')}<h2>פרוטוקולים</h2><input class="search" id="q" type="search" placeholder="חיפוש מקרה או טיפול" aria-label="חיפוש פרוטוקול"><div id="pl"></div>`);
   $('#bk').onclick=home;
   const draw=()=>{const q=$('#q').value.trim();
-    const L=names.filter(k=>!q||(nm(k)+JSON.stringify(window.MDA[k]||'')+JSON.stringify((GUIDE[k]||{}).s||'')).includes(q));
+    const L=names.filter(k=>!q||(nm(k)+JSON.stringify(window.MDA[k]||'')+JSON.stringify((GUIDE[k]||{}).s||'')).includes(q)||LGX.find([nm(k),window.MDA[k],(GUIDE[k]||{}).s],q));
     $('#pl').innerHTML=L.map(k=>`<button class="it" data-k="${esc(k)}"><span class="t"><b>${esc(nm(k))}</b>${(window.MDA[k]||[]).length>1?`<span>${esc(MDA[k].map(m=>m.t).filter(Boolean).join(' · '))}</span>`:''}</span>${IC.next}</button>`).join('')||'<div class="empty">לא נמצא</div>';
     $$('#pl .it').forEach(b=>b.onclick=()=>{const k=b.dataset.k;show('protocol',`${back('לכל הפרוטוקולים')}<h2>${esc(nm(k))}</h2>${sayBtn()}${k.startsWith('החייאה')?METRO.html():''}${guideHtml(k==='החייאה-ילד'?'החייאה':k,k==='החייאה-ילד')}${drugsFor(k)}${askHtml(k)}`);if(k.startsWith('החייאה'))METRO.bind();sayBind(()=>speech());$('#bk').onclick=protocols})};
   $('#q').oninput=draw;draw();
@@ -635,7 +638,7 @@ function drugs(){
     <input class="search" id="q" type="search" placeholder="חיפוש תרופה או מצב" aria-label="חיפוש תרופה"><div class="card" id="dl"></div>
     <p class="small">לפני כל תרופה: לשאול על אלרגיות, לבדוק תוקף, ולרשום שעה ומינון. בכל ספק מתייעצים עם המוקד הרפואי. הסמכויות בארגון שלך קובעות.</p>`);
   $('#bk').onclick=home;
-  const draw=()=>{const q=$('#q').value.trim().toLowerCase();$('#dl').innerHTML=DRUGS.filter(d=>!q||[d.n,d.l,d.i,d.c].join(' ').toLowerCase().includes(q)).map(drugHtml).join('')||'<div class="empty">לא נמצאה תרופה כזאת</div>'};
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase();$('#dl').innerHTML=DRUGS.filter(d=>!q||[d.n,d.l,d.i,d.c].join(' ').toLowerCase().includes(q)||LGX.find([d.n,d.l,d.i,d.c],q)).map(drugHtml).join('')||'<div class="empty">לא נמצאה תרופה כזאת</div>'};
   $('#q').oninput=draw;draw();
 }
 function metronome(){
@@ -711,7 +714,7 @@ function history(){
   show('history',`${back('לדף הבית')}<h2>אירועים קודמים</h2><p class="small" id="sync" role="status">${syncTx()}</p>
     <input class="search" id="q" type="search" placeholder="חיפוש לפי מקרה, גיל או פירוט" aria-label="חיפוש אירוע">
     <div class="row"><button class="btn" id="csv">${IC.list} ייצוא לאקסל</button><button class="btn" id="waL">${IC.wa} שליחה בוואטסאפ</button></div><p class="small" id="outN" role="status"></p><div id="list"></div>`);
-  const found=()=>{const q=$('#q').value.trim();return load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q))};
+  const found=()=>{const q=$('#q').value.trim();return load().filter(e=>!q||[e.cat,e.note,ageTxt(e),fmtDate(e.t)].join(' ').includes(q)||LGX.find([e.cat,ageTxt(e)],q))};
   const draw=()=>{
     const q=$('#q').value.trim(), all=found();outUi(all.length);
     $('#list').innerHTML=all.length?all.map(e=>`<button class="it" data-id="${e.id}"><span class="bar ${worst(e)}"></span>

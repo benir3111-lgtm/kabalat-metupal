@@ -4,7 +4,8 @@ const S=window.speechSynthesis, V=window.VOICE={auto:true,state:'off'}, K='kabal
 try{V.auto=localStorage.getItem(K)!=='0'}catch{}
 const $=s=>document.querySelector(s);
 let items=[],i=0,tok=0,keep=null,timer=null,watch=null;
-const he=()=>S?S.getVoices().filter(v=>/^(he|iw)([-_]|$)/i.test(v.lang)):[];
+const LGV=()=>window.LG?LG.code:'he';
+const he=()=>S?S.getVoices().filter(v=>(LGV()==="he"?/^(he|iw)([-_]|$)/i:new RegExp("^"+LGV()+"([-_]|$)","i")).test(v.lang)):[];
 const best=()=>he().sort((a,b)=>sc(b)-sc(a))[0], sc=v=>(/natural|enhanced|premium|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(v.default?1:0);
 const HELP='אין בטלפון קול בעברית. באנדרואיד: הגדרות, המרת טקסט לדיבור, ולהתקין עברית. באייפון: הגדרות, נגישות, תוכן מוקרא, קולות, עברית.';
 if(S){S.getVoices();S.onvoiceschanged=()=>S.getVoices()}
@@ -19,7 +20,7 @@ function run(){
   halt();const my=tok;
   if(i>=items.length){V.state='off';mark();bar();return}
   V.state='on';const it=items[i];mark(it.el);bar(it.label||'מקריא');
-  const u=keep=new SpeechSynthesisUtterance(LANG.tts(it.text));const v=best();if(v)u.voice=v;u.lang=v?v.lang:'he-IL';u.rate=.95;
+  const u=keep=new SpeechSynthesisUtterance(window.LG?LG.speak(it.text):LANG.tts(it.text));const v=best();if(v)u.voice=v;u.lang=v?v.lang:window.LG?LG.tts:'he-IL';u.rate=.95;
   let started=false,done=false;
   const next=()=>{if(done||my!==tok)return;done=true;clearTimeout(watch);timer=setTimeout(()=>{if(my===tok){i++;run()}},it.gap??700)};
   u.onstart=()=>{started=true;clearTimeout(watch);watch=setTimeout(next,4000+u.text.length*160)};
