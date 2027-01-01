@@ -12,6 +12,7 @@ const fmtDate=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth
 const LIB=window.LIB||[], GUIDE=window.GUIDE||{}, SITE='https://1221.org.il';
 const S=(d,w=2.2)=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC={
+ candle:S('<path d="M12 2.5c2 2.3 2.8 3.5 2.8 4.8a2.8 2.8 0 0 1-5.6 0c0-1.3.8-2.5 2.8-4.8zM12 10v3M8.5 13h7v8h-7zM5.5 21h13"/>'),
  next2:S('<path d="m5 12.5 4.5 4.5L19 7.5"/>',3),
  mute:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m17 9.5 5 5M22 9.5l-5 5"/>'),
  say:S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
@@ -209,6 +210,7 @@ function home(){
       <button class="tile" id="t2">${IC.cam}צילום מדדים</button>
       <button class="tile" id="t3">${IC.heart}פרוטוקולים</button></div>
     <div class="row"><button class="btn" id="met">${IC.bell} מטרונום</button><button class="btn" id="drg">${IC.pill} תרופות</button></div>
+    <button class="btn" id="pry" style="flex:none">${IC.candle} תפילה ליציאת נשמה</button>
     <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
     <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
       ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
@@ -217,7 +219,7 @@ function home(){
   $('#go').onclick=()=>start();$('#bye').onclick=bye;
   $('#t1').onclick=()=>start(micToggle);
   $('#t2').onclick=()=>start(()=>$('#file').click());
-  $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#hist').onclick=history;$('#lib').onclick=library;
+  $('#t3').onclick=protocols;$('#met').onclick=metronome;$('#drg').onclick=drugs;$('#pry').onclick=prayer;$('#hist').onclick=history;$('#lib').onclick=library;
 }
 
 /* ---- לפני האירוע: בטיחות, ואז משטרה וכבאות. בסוף: חוסן ---- */
@@ -441,7 +443,8 @@ function guide(speak){
     <div class="card"><h3>התייעצות עם רופא</h3><p class="small" style="margin:4px 0 12px">בוואטסאפ נפתחת הודעה מוכנה עם הסיפור והמדדים. בוחרים למי, ושולחים.</p>
       <div class="row"><a class="btn acc" href="tel:1221">${IC.phone} מוקד 1221</a><button class="btn" id="wa">${IC.wa} וואטסאפ</button></div>
       <div class="row" style="margin-top:10px">${dial('police','משטרה 100')}${dial('fire','כבאות 102')}</div></div>
-    <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>`);
+    <div class="row"><button class="btn" id="more">${IC.heart} מדידה נוספת</button><button class="btn" id="sum">${IC.list} סיום וסיכום</button></div>
+    <button class="btn" id="pry" style="flex:none">${IC.candle} תפילה ליציאת נשמה</button>`);$('#pry').onclick=prayer;
   store();draft();if(e.cat==='החייאה')METRO.bind();
   LANG.warns(e,years(e)).forEach(w=>{const n=['אספירין','ניטרטים'].find(x=>w.startsWith('לא נותנים '+x));if(!n)return;
     $$('.mda ol li>span').forEach(x=>{if(x.textContent.includes(n)){const b=document.createElement('b');b.className='no';b.textContent=' אצל המטופל הזה: '+w+'.';x.appendChild(b)}})});
@@ -544,6 +547,35 @@ function drugs(){
 function metronome(){
   cur=null;show('metronome',`${back('לדף הבית')}${METRO.html()}<div class="card guide"><h3>תזכורת</h3><ol>${['לחץ במרכז החזה. מבוגר: 5–6 ס"מ. ילד: שליש מעומק החזה','לתת לחזה לחזור עד הסוף בין לחיצה ללחיצה','לא מפסיקים לעסות, חוץ מהנשמות, בדיקת דופק ושוק','דפיברילטור בהקדם. מיד אחרי שוק חוזרים לעסות'].map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol></div>`);
   $('#bk').onclick=home;METRO.bind();
+}
+
+/* ---- תפילה. הנוסח: שולחן ערוך יורה דעה שלח, ב. הסדר: גשר החיים, פרק ב ---- */
+const TEH=`שִׁיר לַמַּעֲלוֹת אֶשָּׂא עֵינַי אֶל־הֶהָרִים מֵאַיִן יָבֹא עֶזְרִי.
+עֶזְרִי מֵעִם ה' עֹשֵׂה שָׁמַיִם וָאָרֶץ.
+אַל־יִתֵּן לַמּוֹט רַגְלֶךָ אַל־יָנוּם שֹׁמְרֶךָ.
+הִנֵּה לֹא־יָנוּם וְלֹא יִישָׁן שׁוֹמֵר יִשְׂרָאֵל.
+ה' שֹׁמְרֶךָ ה' צִלְּךָ עַל־יַד יְמִינֶךָ.
+יוֹמָם הַשֶּׁמֶשׁ לֹא־יַכֶּכָּה וְיָרֵחַ בַּלָּיְלָה.
+ה' יִשְׁמָרְךָ מִכָּל־רָע יִשְׁמֹר אֶת־נַפְשֶׁךָ.
+ה' יִשְׁמָר־צֵאתְךָ וּבוֹאֶךָ מֵעַתָּה וְעַד־עוֹלָם.`;
+function prayer(){
+  const e=cur;
+  show('prayer',`${back(e?'חזרה להנחיה':'לדף הבית')}<h2>תפילה ליציאת נשמה</h2>
+    <div class="alert w">הטיפול קודם לתפילה. ממשיכים לטפל עד שרופא קובע אחרת. אומרים ליהודי, אם הוא או המשפחה רוצים בכך.</div>
+    <button class="btn acc" id="shma" style="flex:none">אין זמן? ישר לשמע ישראל</button>
+    <div class="card pray"><h3>וידוי, יחד עם המטופל</h3><p class="small">בשקט ובעדינות, כמה מילים בכל פעם, והוא חוזר אחריך. אם הוא לא יכול לדבר, הוא אומר בלב. כדי לא להבהיל אומרים לו: הרבה אמרו וידוי והחלימו.</p>
+      <p class="tx">מודה אני לפניך, ה' אלוהיי ואלוהי אבותיי, שרפואתי ומיתתי בידך.</p>
+      <p class="tx">יהי רצון מלפניך שתרפאני רפואה שלמה.</p>
+      <p class="tx">ואם אמות, תהא מיתתי כפרה על כל חטאים ועוונות ופשעים שחטאתי ושעוויתי ושפשעתי לפניך.</p>
+      <p class="tx">ותן חלקי בגן עדן, וזכני לעולם הבא הצפון לצדיקים.</p></div>
+    <div class="card pray"><h3>אם יש זמן: תהלים קכ"א</h3>${TEH.split('\n').map(x=>`<p class="tx">${x}</p>`).join('')}</div>
+    <div class="card pray hot"><h3>ברגע יציאת הנשמה</h3><p class="small">משתדלים ש"שמע ישראל" ייאמר ברגע עצמו. אם המטופל ממשיך לנשום, אומרים שוב.</p>
+      <p class="tx"><b>פעם אחת</b>שמע ישראל, ה' אלוהינו, ה' אחד.</p>
+      <p class="tx"><b>3 פעמים, בלחש</b>ברוך שם כבוד מלכותו לעולם ועד.</p>
+      <p class="tx"><b>7 פעמים</b>ה' הוא האלוהים.</p>
+      <p class="tx"><b>פעם אחת</b>ה' מלך, ה' מלך, ה' ימלוך לעולם ועד.</p></div>
+    <p class="small">במקום ה' אומרים את השם, כמו בסידור. נוסח הווידוי מהשולחן ערוך, יורה דעה, סימן של"ח. הסדר לפי הספר "גשר החיים". יש מנהגים שונים, ובשאלה פונים לרב.</p>`);
+  $('#bk').onclick=e?()=>guide():home;$('#shma').onclick=()=>$('.pray.hot').scrollIntoView({block:'center'});
 }
 
 /* ---- ספרייה ---- */
