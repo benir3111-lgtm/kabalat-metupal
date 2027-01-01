@@ -246,8 +246,7 @@ function home(){
     <button class="btn" id="pry" style="flex:none">${IC.candle} תפילה ליציאת נשמה</button>
     <div class="row"><button class="btn" id="hist">${IC.list} אירועים (${n})</button><button class="btn" id="lib">${IC.book} ספרייה (${LIB.length})</button></div>
     <div class="card lib"><h3 style="margin:0">מאמרים אחרונים מאיחוד הצלה</h3>
-      ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>
-    <p class="small">הפרוטוקולים שמורים בטלפון ועובדים גם בלי קליטה. מבוססים על אוגדן פרוטוקולים לחובשים מ-2016, עם עדכונים מאוגדן 2024. כלי עזר פרטי, לא אפליקציה רשמית. הנחיות הארגון שלך והמוקד הרפואי קובעים.</p>`);
+      ${last.map(x=>`<a target="_blank" rel="noopener" href="${esc(encodeURI(SITE+x[4]))}">${esc(x[0])}<span>${esc(x[1])}</span></a>`).join('')}</div>`);
   const start=then=>{cur={id:uid(),t:Date.now(),age:null,ageUnit:'y',sex:'',cat:'',note:'',vitals:[{t:Date.now()}]};safety(then)};
   $('#go').onclick=()=>start();$('#bye').onclick=bye;
   $('#t1').onclick=()=>start(micToggle);
