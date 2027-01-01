@@ -426,9 +426,9 @@ function drawPhotos(){
 const talks={};
 const talkName=l=>l==='he'?'עברית':LG.he[l];
 function talkPick(ev){
-  const k=Object.keys(TALK.L).filter(l=>l!==LG.code).sort((a,b)=>talkName(a).localeCompare(talkName(b),'he'));
+  const k=Object.keys(TALK.L).sort((a,b)=>(b==='he')-(a==='he')||talkName(a).localeCompare(talkName(b),'he'));
   show('talk',`${back(ev?'חזרה לאירוע':'לדף הבית')}<h2>באיזו שפה המטופל מדבר?</h2><p class="sub">השאלות מופיעות בשפה שלך ובשפה של המטופל, עם הקראה.</p>
-    <div class="tkL" translate="no">${k.map(l=>`<button class="btn" data-l="${l}"><b lang="he">${talkName(l)}</b><span lang="${l}">${LG.names[l][0]}</span></button>`).join('')}</div>`);
+    <div class="tkL" translate="no">${k.map(l=>`<button class="btn" data-l="${l}"><b lang="he">${talkName(l)}</b>${l==='he'?'':`<span lang="${l}">${LG.names[l][0]}</span>`}</button>`).join('')}</div>`);
   $('#bk').onclick=ev?event:home;
   $$('.tkL button').forEach(b=>b.onclick=()=>talk(ev,b.dataset.l));
 }
@@ -436,10 +436,11 @@ function talk(ev,l){
   const id=ev?cur.id:'new',S=talks[id]&&talks[id].l===l?talks[id]:{l,a:talks[id]?talks[id].a:{}};talks[id]=S;
   const H=TALK.L.he,X=TALK.L[l],dir=/^(he|ar|yi)$/.test(l)?'rtl':'ltr';
   const pt=i=>`<span class="tkp" lang="${l}" dir="${dir}" translate="no">${esc(X[i])}</span>`;
-  const row=i=>`<div class="tkq"><div><p>${esc(H[i])}</p><p>${pt(i)}</p></div><button class="tks" data-say="${i}" aria-label="להקריא למטופל">${IC.say}</button></div>`;
+  const same=l===LG.code; /* המטופל והחובש באותה שפה: לא כותבים פעמיים */
+  const row=i=>`<div class="tkq"><div>${same?'':`<p>${esc(H[i])}</p>`}<p>${pt(i)}</p></div><button class="tks" data-say="${i}" aria-label="להקריא למטופל">${IC.say}</button></div>`;
   const opt=q=>q.age?`<label class="vital tka"><span>גיל</span><input id="tkA" inputmode="numeric" maxlength="3" placeholder="—" value="${S.a[q.q]??''}"></label>`
     :q.scale?`<div class="tko sc" data-q="${q.q}" dir="ltr">${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-v="${n}">${n}</button>`).join('')}</div>`
-    :`<div class="tko" data-q="${q.q}">${q.a.map(a=>`<button data-v="${a[0]}">${pt(a[0])}<small>${esc(H[a[0]])}</small></button>`).join('')}</div>`;
+    :`<div class="tko" data-q="${q.q}">${q.a.map(a=>`<button data-v="${a[0]}">${pt(a[0])}${same?'':`<small>${esc(H[a[0]])}</small>`}</button>`).join('')}</div>`;
   show('talk',`${back(ev?'חזרה לאירוע':'לדף הבית')}<h2>שיחה עם המטופל</h2>
     <div class="me"><span translate="no">${talkName(l)}${l==='he'?'':' · '+LG.names[l][0]}</span><button id="tkC">החלפת שפה</button></div>
     <div class="card">${TALK.open.map(row).join('')}</div>
@@ -448,7 +449,7 @@ function talk(ev,l){
     <h3 style="margin:0">להגיד למטופל</h3><div class="card">${TALK.say.map(row).join('')}</div>
     <div class="card" id="tkS"></div>
     <button class="big" id="tkG">${ev?'להוסיף את התשובות לאירוע':'לפתוח אירוע עם התשובות'}</button>
-    <p class="small">התרגום לא נבדק על ידי דובר שפה. תשובה חשובה מוודאים שוב. שם של תרופה או של אלרגיה רושמים באירוע.</p>`);
+    ${same?'':'<p class="small">התרגום לא נבדק על ידי דובר שפה. תשובה חשובה מוודאים שוב. שם של תרופה או של אלרגיה רושמים באירוע.</p>'}`);
   const has=()=>Object.keys(S.a).length;
   const paintT=()=>{
     $$('.tko button').forEach(b=>{const v=S.a[b.parentNode.dataset.q],on=Array.isArray(v)?v.includes(+b.dataset.v):v===+b.dataset.v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
